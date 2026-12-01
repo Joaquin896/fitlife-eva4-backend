@@ -1,0 +1,35 @@
+[project]
+name = "fitlife"
+version = "1.0.0"
+description = "API REST de gestión de gimnasio (Django REST Framework) desplegada en AWS"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers --no-migrations"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["accounts", "core", "gym", "config"]
+omit = ["*/migrations/*", "*/tests/*", "config/asgi.py", "config/wsgi.py", "config/settings/production.py"]
+
+[tool.coverage.report]
+skip_empty = true
+show_missing = false
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*", "frontend", "staticfiles"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "SIM", "C4"]
+ignore = ["DJ001", "DJ012", "B904"]
+
+[tool.ruff.lint.per-file-ignores]
+"config/settings/*.py" = ["F403", "F405"]
+"*/tests/*" = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["accounts", "core", "gym", "config"]
