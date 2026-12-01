@@ -122,7 +122,7 @@ export default function ClasesPage() {
           ) : (
             porDia.map(([dia, items]) => (
               <section key={dia}>
-                <h2 className="mb-3 text-sm font-semibold capitalize text-slate-700">{formatDia(dia)}</h2>
+                <h2 className="mb-3 text-sm font-semibold text-slate-700 first-letter:uppercase">{formatDia(dia)}</h2>
                 <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
                   {items.map((s) => (
                     <SesionCard key={s.id} sesion={s} puedeReservar={esSocio} onReservar={reservar} reservando={reservando === s.id} />
