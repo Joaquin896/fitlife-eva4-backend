@@ -1,0 +1,85 @@
+# API REST
+
+Base: `/api/v1/`. Formato JSON. La especificación OpenAPI completa está en `/api/v1/schema/` y se
+puede explorar en `/api/v1/docs/` (Swagger UI) o `/api/v1/redoc/`.
+
+## Autenticación
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/auth/token/` | Recibe `username` y `password`; devuelve `access` (15 min) y `refresh` (8 h). Limitado a 10 intentos por minuto por IP. |
+| POST | `/auth/token/refresh/` | Rota el refresh token y entrega un access nuevo. El refresh anterior queda revocado. |
+| POST | `/auth/logout/` | Revoca el refresh token (lista negra). Responde `205`. |
+| GET | `/auth/me/` | Usuario autenticado, rol (`personal`, `socio`) y membresía vigente. |
+
+Las rutas protegidas esperan `Authorization: Bearer <access>`. Sin token la respuesta es `401` con
+`WWW-Authenticate: Bearer`.
+
+## Recursos
+
+| Recurso | Rutas | Lectura | Escritura |
+|---|---|---|---|
+| Planes | `/planes/`, `/planes/{id}/` | Autenticado (socios sólo ven activos) | Personal |
+| Socios | `/socios/`, `/socios/{id}/` | Personal | Personal |
+| Membresías | `/membresias/`, `/membresias/{id}/`, `…/congelar/`, `…/descongelar/` | Personal; socio sólo las propias | Personal |
+| Pagos | `/pagos/`, `/pagos/{id}/` | Personal | Personal |
+| Clases | `/clases/`, `/clases/{id}/` | Autenticado | Personal |
+| Sesiones | `/sesiones/`, `/sesiones/{id}/`, `…/reservar/`, `…/asistentes/` | Autenticado | Personal (reservar: socio o personal) |
+| Reservas | `/reservas/`, `/reservas/{id}/`, `…/cancelar/` | Personal; socio sólo las propias | Crear y cancelar |
+| Accesos | `/accesos/`, `/acceso/validar/`, `/aforo/` | Personal | Personal |
+| Sistema | `/salud/` (público), `/recursos/` | — | — |
+
+## Filtros, búsqueda, orden y paginación
+
+| Parámetro | Ejemplo |
+|---|---|
+| Filtros por campo | `/planes/?activo=true&precio_max=40000` · `/membresias/?estado=VENCIDA&vence_antes=2026-12-31` · `/accesos/?resultado=DENEGADO&desde=2026-12-01` |
+| Búsqueda de texto | `/socios/?search=rojas` (RUT, nombre, usuario, correo) |
+| Orden | `/planes/?ordering=-precio` |
+| Paginación | `/socios/?page=2&page_size=50` (máximo 100) |
+
+Respuesta paginada:
+
+```json
+{ "count": 42, "next": "…?page=3", "previous": "…?page=1", "results": [ … ] }
+```
+
+## Errores
+
+Todas las respuestas de error comparten el mismo formato e incluyen el identificador de la solicitud,
+que también aparece en la cabecera `X-Request-ID` y en los logs:
+
+```json
+{
+  "detail": "Los datos enviados no son válidos.",
+  "code": "validation_error",
+  "errors": { "precio": ["Asegúrese de que este valor es mayor o igual a 0."] },
+  "request_id": "HtQW-hISoAMEYhQ="
+}
+```
+
+| Código HTTP | `code` | Cuándo |
+|---|---|---|
+| 400 | `validation_error` | Datos inválidos (detalle por campo en `errors`). |
+| 400 | `business_rule` | Regla de negocio: reserva duplicada, membresía vencida, plan con membresías, etc. |
+| 401 | `not_authenticated` / `token_not_valid` | Falta el token, expiró o fue revocado. |
+| 403 | `permission_denied` | El rol no permite la operación. |
+| 404 | `not_found` | El recurso no existe o no pertenece al usuario. |
+| 429 | `throttled` / `Too Many Requests` | Límite de DRF o de API Gateway (este último responde `{"message":"Too Many Requests"}`). |
+
+## Ejemplo completo
+
+```bash
+API=https://<api-id>.execute-api.us-east-1.amazonaws.com/api/v1
+ACCESS=$(curl -s -X POST $API/auth/token/ -H 'Content-Type: application/json' \
+  -d '{"username":"recepcion","password":"FitLife2026!"}' | python -c 'import sys,json;print(json.load(sys.stdin)["access"])')
+H="Authorization: Bearer $ACCESS"
+
+curl -s -X POST $API/planes/ -H "$H" -H 'Content-Type: application/json' \
+  -d '{"nombre":"Semestral","precio":149990,"duracion_dias":180}'          # 201
+curl -s -X PATCH $API/planes/7/ -H "$H" -H 'Content-Type: application/json' -d '{"activo":false}'  # 200
+curl -s -X DELETE $API/planes/7/ -H "$H" -o /dev/null -w '%{http_code}\n'    # 204
+```
+
+`scripts/smoke_test_api.sh <url>` recorre login, CRUD, validaciones, permisos, URL prefirmadas y
+revocación de tokens contra un entorno desplegado.

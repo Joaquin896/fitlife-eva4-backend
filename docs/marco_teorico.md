@@ -78,7 +78,7 @@ Formato en `auth_user.password`: `algoritmo$parámetros$salt$hash`, por ejemplo
 - Defensa en profundidad: DRF también limita (`AnonRateThrottle`, `UserRateThrottle` y 10 intentos de login/min por IP).
 
 ### Autenticación vs autorización vs rate limiting vs protección DDoS
-- **Autenticación:** ¿quién eres? → `POST /api/token/` valida usuario/contraseña y entrega un JWT firmado.
+- **Autenticación:** ¿quién eres? → `POST /api/v1/auth/token/` valida usuario/contraseña y entrega un JWT firmado.
 - **Autorización:** ¿qué puedes hacer? → permisos DRF (`EsPersonal`, `LecturaAutenticadaEscrituraPersonal`); un socio recibe **403** al intentar crear un plan y sólo ve sus propias reservas.
 - **Rate limiting / throttling:** ¿cuántas veces por unidad de tiempo? → API Gateway 2 rps/5 burst (429).
 - **Protección DDoS:** absorber ataques volumétricos distribuidos (capa 3/4/7) → **AWS Shield Standard** (gratuito y automático en API Gateway, CloudFront, ELB) y **Shield Advanced** (pagado, equipo de respuesta y protección de costos). El rate limit ayuda pero no basta frente a miles de IPs.
@@ -92,7 +92,7 @@ Formato en `auth_user.password`: `algoritmo$parámetros$salt$hash`, por ejemplo
 - **Separación:** la BD vive en Amazon RDS, no en la EC2 backend; `PubliclyAccessible = false`.
 - **Security Group `fitlife-rds-sg`:** entrada TCP 5432 **sólo desde el SG `fitlife-backend-sg`** (referencia a SG, no a IP).
 - **Cifrado en reposo:** `StorageEncrypted = true` (AES-256 con KMS `aws/rds`). Cubre datos, logs, réplicas y snapshots. *Sólo se puede activar al crear la instancia*; para cifrar una existente: snapshot → copiar snapshot cifrado → restaurar.
-- **Cifrado en tránsito (TLS):** Django conecta con `sslmode=verify-full` y el *bundle* de CA de RDS; `/api/salud/` muestra `conexion_tls: true` (consulta a `pg_stat_ssl`).
+- **Cifrado en tránsito (TLS):** Django conecta con `sslmode=verify-full` y el *bundle* de CA de RDS; `/api/v1/salud/` muestra `"tls": true` (consulta a `pg_stat_ssl`).
 - **Credenciales:** la contraseña se genera aleatoriamente y se guarda en **SSM Parameter Store (SecureString, cifrado KMS)**; la EC2 la lee con su rol IAM. Nunca está en el repositorio ni en el *User data*. El `.env` en la EC2 tiene permisos `600`.
 
 ### S3
