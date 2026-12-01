@@ -22,7 +22,7 @@ export function useApi(path, params, { enabled = true, interval } = {}) {
         .then((data) => vigente && setEstado({ clave, data, error: null }))
         .catch((error) => vigente && setEstado((prev) => ({ clave, data: prev.data, error })));
 
-    cargar();
+    void cargar(); // los errores se capturan dentro de cargar()
     const id = interval ? setInterval(cargar, interval) : null;
     return () => {
       vigente = false;

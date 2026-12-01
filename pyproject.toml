@@ -11,8 +11,12 @@ addopts = "-q --strict-markers --no-migrations"
 filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.coverage.run]
-source = ["accounts", "core", "gym", "config"]
-omit = ["*/migrations/*", "*/tests/*", "config/asgi.py", "config/wsgi.py", "config/settings/production.py"]
+relative_files = true  # rutas relativas a la raíz: SonarQube las resuelve
+source = ["."]
+omit = [
+    "*/migrations/*", "*/tests/*", "conftest.py", "manage.py", "scripts/*", "infra/*", "frontend/*",
+    "config/asgi.py", "config/wsgi.py", "config/settings/production.py", "config/settings/local.py",
+]
 
 [tool.coverage.report]
 skip_empty = true

@@ -112,7 +112,13 @@ export function Modal({ open, title, description, onClose, children, footer, siz
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
+      <button
+        type="button"
+        className="absolute inset-0 cursor-default bg-slate-900/40 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-label="Cerrar"
+        tabIndex={-1}
+      />
       <div className={cx("relative w-full rounded-xl bg-white shadow-xl", size === "lg" ? "max-w-2xl" : "max-w-lg")}>
         <header className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
           <div>

@@ -81,7 +81,13 @@ export default function Layout() {
 
       {abierto && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setAbierto(false)} />
+          <button
+            type="button"
+            className="absolute inset-0 cursor-default bg-slate-900/40"
+            onClick={() => setAbierto(false)}
+            aria-label="Cerrar menú"
+            tabIndex={-1}
+          />
           <aside className="relative h-full w-64 bg-white shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
               <Brand />

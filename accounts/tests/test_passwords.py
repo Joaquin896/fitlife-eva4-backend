@@ -13,7 +13,8 @@ def test_la_contrasena_se_guarda_con_argon2id_y_salt(ana, password):
     assert usuario.password.startswith("argon2$argon2id$")
     assert password not in usuario.password
     assert usuario.check_password(password)
-    assert make_password(password) != make_password(password)  # salt distinto cada vez
+    primer_hash, segundo_hash = make_password(password), make_password(password)
+    assert primer_hash != segundo_hash  # salt distinto cada vez
 
 
 def test_hash_pbkdf2_antiguo_se_migra_a_argon2_al_iniciar_sesion(db):
