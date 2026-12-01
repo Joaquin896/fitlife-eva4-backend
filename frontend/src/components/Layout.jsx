@@ -110,7 +110,7 @@ export default function Layout() {
             <div className="text-right">
               <p className="text-sm font-medium text-slate-900">{user?.nombre}</p>
               <div className="flex justify-end">
-                <Badge tone={esPersonal ? "violet" : "green"}>{esPersonal ? "Recepción" : "Socio"}</Badge>
+                <Badge tone={esPersonal ? "violet" : "green"}>{user?.es_admin ? "Administrador" : esPersonal ? "Recepción" : "Socio"}</Badge>
               </div>
             </div>
             <button
