@@ -112,7 +112,7 @@ export default function ClasesPage() {
       <ErrorBanner error={sesiones.error || reservas.error} />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {sesiones.loading && !sesiones.data ? (
             <Spinner />
           ) : porDia.length === 0 ? (

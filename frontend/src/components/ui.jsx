@@ -84,15 +84,18 @@ export function Field({ label, error, hint, children }) {
 }
 
 const INPUT =
-  "block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 focus:outline-none";
+  "block rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 focus:outline-none";
+
+// Ancho completo salvo que el llamador indique uno propio (w-40, sm:w-52, …).
+const ancho = (className) => (/(^|\s)w-/.test(className || "") ? "" : "w-full");
 
 export function Input({ invalid, className, ...props }) {
-  return <input className={cx(INPUT, invalid && "ring-red-400", className)} {...props} />;
+  return <input className={cx(INPUT, ancho(className), invalid && "ring-red-400", className)} {...props} />;
 }
 
 export function Select({ className, children, ...props }) {
   return (
-    <select className={cx(INPUT, "pr-8", className)} {...props}>
+    <select className={cx(INPUT, ancho(className), "pr-8", className)} {...props}>
       {children}
     </select>
   );

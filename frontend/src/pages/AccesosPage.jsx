@@ -100,6 +100,7 @@ export default function AccesosPage() {
         </div>
 
         <Card
+          className="min-w-0"
           title="Bitácora"
           description="Cada intento queda registrado con su motivo y latencia."
           padded={false}

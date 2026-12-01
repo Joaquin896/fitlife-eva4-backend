@@ -62,6 +62,12 @@ flowchart LR
 
 Más detalle en [docs/arquitectura.md](docs/arquitectura.md).
 
+## Interfaz
+
+| Panel de recepción | Control de acceso |
+|---|---|
+| ![Panel con aforo en tiempo real](docs/img/panel-recepcion.jpg) | ![Validación de QR y bitácora](docs/img/control-acceso.jpg) |
+
 ## Funcionalidades
 
 - **Membresías**: cálculo de vigencia según el plan, vencimiento automático, congelamiento con extensión
