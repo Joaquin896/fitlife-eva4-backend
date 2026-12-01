@@ -67,12 +67,11 @@ class Command(BaseCommand):
             )
 
         # --- Usuario de recepción ---------------------------------------------
-        u, creado = User.objects.get_or_create(
-            username="recepcion", defaults={"first_name": "Rocío", "last_name": "Recepción", "is_staff": True}
-        )
+        u, creado = User.objects.get_or_create(username="recepcion")
+        u.first_name, u.last_name, u.is_staff = "Joaquín", "Figueroa", True
         if creado:
             u.set_password(pwd)
-            u.save()
+        u.save()
         u.groups.add(recepcion)
 
         # --- Socios con distintos escenarios ----------------------------------
