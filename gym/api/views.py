@@ -1,0 +1,352 @@
+"""ViewSets de la API del gimnasio.
+
+La lógica de negocio vive en ``gym.services``; aquí sólo se decide quién puede
+hacer qué y se arma la respuesta. Las ``ValidationError`` de los servicios se
+convierten en HTTP 400 en ``core.exceptions``.
+"""
+
+from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
+from django.utils import timezone
+from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .. import services
+from ..models import Clase, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
+from ..permissions import EsPersonal, LecturaAutenticadaEscrituraPersonal, es_personal
+from . import filters
+from .serializers import (
+    ClaseSerializer,
+    MembresiaSerializer,
+    PagoSerializer,
+    PlanSerializer,
+    RegistroAccesoSerializer,
+    ReservarSerializer,
+    ReservaSerializer,
+    ResultadoAccesoSerializer,
+    SesionSerializer,
+    SocioSerializer,
+    ValidarAccesoSerializer,
+)
+
+
+def _crud_docs(tag: str, nombre: str):
+    """Resúmenes de OpenAPI para las acciones estándar de un ModelViewSet."""
+    return extend_schema_view(
+        list=extend_schema(tags=[tag], summary=f"Listar {nombre}"),
+        retrieve=extend_schema(tags=[tag], summary=f"Obtener {nombre}"),
+        create=extend_schema(tags=[tag], summary=f"Crear {nombre}"),
+        update=extend_schema(tags=[tag], summary=f"Reemplazar {nombre}"),
+        partial_update=extend_schema(tags=[tag], summary=f"Actualizar {nombre}"),
+        destroy=extend_schema(tags=[tag], summary=f"Eliminar {nombre}"),
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Planes y socios
+# --------------------------------------------------------------------------- #
+@_crud_docs("planes", "plan")
+class PlanViewSet(viewsets.ModelViewSet):
+    """Planes de membresía. Lectura para cualquier usuario autenticado; escritura sólo personal."""
+
+    serializer_class = PlanSerializer
+    permission_classes = [LecturaAutenticadaEscrituraPersonal]
+    filterset_class = filters.PlanFilter
+    search_fields = ["nombre", "descripcion"]
+    ordering_fields = ["precio", "nombre", "duracion_dias", "creado"]
+    ordering = ["precio"]
+
+    def get_queryset(self):
+        hoy = timezone.localdate()
+        planes = Plan.objects.annotate(
+            membresias_vigentes=Count(
+                "membresias",
+                filter=Q(membresias__estado=Membresia.Estado.ACTIVA, membresias__fecha_fin__gte=hoy),
+            )
+        )
+        if not es_personal(self.request.user):
+            planes = planes.filter(activo=True)
+        return planes
+
+    def perform_destroy(self, instance):
+        if instance.membresias.exists():
+            raise ValidationError({"detail": "El plan tiene membresías asociadas; desactívelo en lugar de eliminarlo."})
+        instance.delete()
+
+
+@_crud_docs("socios", "socio")
+class SocioViewSet(viewsets.ModelViewSet):
+    serializer_class = SocioSerializer
+    permission_classes = [EsPersonal]
+    filterset_class = filters.SocioFilter
+    search_fields = ["rut", "usuario__first_name", "usuario__last_name", "usuario__username", "usuario__email"]
+    ordering_fields = ["usuario__last_name", "creado", "rut"]
+    ordering = ["usuario__last_name", "usuario__first_name"]
+
+    def get_queryset(self):
+        return Socio.objects.select_related("usuario")
+
+    def perform_destroy(self, instance):
+        instance.usuario.delete()  # el perfil Socio se elimina en cascada
+
+
+# --------------------------------------------------------------------------- #
+# Membresías y pagos
+# --------------------------------------------------------------------------- #
+@_crud_docs("membresias", "membresía")
+class MembresiaViewSet(viewsets.ModelViewSet):
+    """Personal: CRUD completo. Socio: sólo lectura de sus propias membresías."""
+
+    serializer_class = MembresiaSerializer
+    filterset_class = filters.MembresiaFilter
+    search_fields = ["socio__rut", "socio__usuario__first_name", "socio__usuario__last_name", "plan__nombre"]
+    ordering_fields = ["fecha_inicio", "fecha_fin", "estado"]
+
+    def get_permissions(self):
+        if self.action in ("list", "retrieve"):
+            return [IsAuthenticated()]
+        return [EsPersonal()]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # generación del esquema OpenAPI
+            return Membresia.objects.none()
+        pagado = (
+            Pago.objects.filter(membresia=OuterRef("pk"), estado=Pago.Estado.PAGADO)
+            .values("membresia")
+            .annotate(total=Sum("monto"))
+            .values("total")
+        )
+        membresias = Membresia.objects.select_related("socio__usuario", "plan").annotate(
+            pagado=Coalesce(Subquery(pagado, output_field=IntegerField()), Value(0))
+        )
+        if not es_personal(self.request.user):
+            membresias = membresias.filter(socio__usuario=self.request.user)
+        return membresias
+
+    def list(self, request, *args, **kwargs):
+        Membresia.actualizar_vencidas()
+        return super().list(request, *args, **kwargs)
+
+    @extend_schema(tags=["membresias"], summary="Congelar membresía", request=None, responses=MembresiaSerializer)
+    @action(detail=True, methods=["post"])
+    def congelar(self, request, pk=None):
+        membresia = self.get_object()
+        membresia.congelar()
+        return Response(self.get_serializer(self.get_object()).data)
+
+    @extend_schema(
+        tags=["membresias"],
+        summary="Descongelar membresía",
+        description="Reactiva la membresía y extiende la fecha de término en los días que estuvo congelada.",
+        request=None,
+        responses=MembresiaSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def descongelar(self, request, pk=None):
+        dias = self.get_object().descongelar()
+        data = self.get_serializer(self.get_object()).data
+        data["dias_extendidos"] = dias
+        return Response(data)
+
+
+@_crud_docs("pagos", "pago")
+class PagoViewSet(viewsets.ModelViewSet):
+    serializer_class = PagoSerializer
+    permission_classes = [EsPersonal]
+    filterset_class = filters.PagoFilter
+    search_fields = ["referencia", "membresia__socio__rut", "membresia__socio__usuario__last_name"]
+    ordering_fields = ["fecha_pago", "monto"]
+
+    def get_queryset(self):
+        return Pago.objects.select_related("membresia__socio__usuario", "registrado_por")
+
+    def perform_create(self, serializer):
+        serializer.save(registrado_por=self.request.user)
+
+
+# --------------------------------------------------------------------------- #
+# Clases, sesiones y reservas
+# --------------------------------------------------------------------------- #
+@_crud_docs("clases", "clase")
+class ClaseViewSet(viewsets.ModelViewSet):
+    queryset = Clase.objects.all()
+    serializer_class = ClaseSerializer
+    permission_classes = [LecturaAutenticadaEscrituraPersonal]
+    filterset_fields = ["activa", "instructor", "sala"]
+    search_fields = ["nombre", "instructor"]
+    ordering_fields = ["nombre", "hora_inicio"]
+
+
+@_crud_docs("sesiones", "sesión")
+class SesionViewSet(viewsets.ModelViewSet):
+    serializer_class = SesionSerializer
+    permission_classes = [LecturaAutenticadaEscrituraPersonal]
+    filterset_class = filters.SesionFilter
+    ordering_fields = ["inicio"]
+    ordering = ["inicio"]
+
+    def get_queryset(self):
+        sesiones = Sesion.objects.select_related("clase").annotate(
+            n_confirmadas=Count("reservas", filter=Q(reservas__estado__in=Reserva.ESTADOS_CON_CUPO)),
+            n_espera=Count("reservas", filter=Q(reservas__estado=Reserva.Estado.EN_ESPERA)),
+        )
+        socio = getattr(self.request.user, "socio", None)
+        if socio is not None:
+            sesiones = sesiones.prefetch_related(
+                Prefetch(
+                    "reservas",
+                    queryset=Reserva.objects.filter(socio=socio).exclude(estado=Reserva.Estado.CANCELADA),
+                    to_attr="reservas_del_socio",
+                )
+            )
+        return sesiones
+
+    def perform_update(self, serializer):
+        sesion = serializer.save()
+        services.promover_lista_espera(sesion)  # si se amplió el cupo
+
+    @extend_schema(
+        tags=["sesiones"],
+        summary="Reservar cupo",
+        description=(
+            "Si hay cupo la reserva queda CONFIRMADA; si no, EN_ESPERA. Un socio reserva para sí mismo; "
+            "recepción debe indicar `socio`."
+        ),
+        request=ReservarSerializer,
+        responses={201: ReservaSerializer},
+    )
+    @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
+    def reservar(self, request, pk=None):
+        sesion = self.get_object()
+        entrada = ReservarSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        socio = _socio_para_reserva(request, entrada.validated_data.get("socio"))
+        reserva = services.reservar(socio, sesion)
+        return Response(ReservaSerializer(reserva).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(tags=["sesiones"], summary="Lista de asistentes", responses=ReservaSerializer(many=True))
+    @action(detail=True, methods=["get"], permission_classes=[EsPersonal])
+    def asistentes(self, request, pk=None):
+        reservas = (
+            self.get_object()
+            .reservas.select_related("socio__usuario", "sesion__clase")
+            .exclude(estado=Reserva.Estado.CANCELADA)
+        )
+        return Response(ReservaSerializer(reservas, many=True).data)
+
+
+def _socio_para_reserva(request, socio_indicado):
+    if es_personal(request.user):
+        if socio_indicado is None:
+            raise ValidationError({"socio": "Indique el socio para quien se reserva."})
+        return socio_indicado
+    socio = getattr(request.user, "socio", None)
+    if socio is None:
+        raise PermissionDenied("Sólo socios o personal de recepción pueden reservar.")
+    return socio
+
+
+@extend_schema_view(
+    list=extend_schema(tags=["reservas"], summary="Listar reservas"),
+    retrieve=extend_schema(tags=["reservas"], summary="Obtener reserva"),
+    create=extend_schema(tags=["reservas"], summary="Crear reserva"),
+)
+class ReservaViewSet(
+    mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
+):
+    """Las reservas no se editan ni se borran: se crean y se cancelan."""
+
+    serializer_class = ReservaSerializer
+    filterset_class = filters.ReservaFilter
+    ordering_fields = ["creada", "sesion__inicio"]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Reserva.objects.none()
+        reservas = Reserva.objects.select_related("sesion__clase", "socio__usuario")
+        if not es_personal(self.request.user):
+            reservas = reservas.filter(socio__usuario=self.request.user)
+        return reservas
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        socio = _socio_para_reserva(request, serializer.validated_data.get("socio"))
+        reserva = services.reservar(socio, serializer.validated_data["sesion"])
+        return Response(self.get_serializer(reserva).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        tags=["reservas"],
+        summary="Cancelar reserva",
+        description="Si la reserva estaba confirmada, el primero de la lista de espera pasa a CONFIRMADA.",
+        request=None,
+        responses=OpenApiResponse(description="Reserva cancelada y, si corresponde, reserva promovida."),
+    )
+    @action(detail=True, methods=["post"])
+    def cancelar(self, request, pk=None):
+        promovida = services.cancelar_reserva(self.get_object())
+        return Response(
+            {
+                "detail": "Reserva cancelada.",
+                "promovida": ReservaSerializer(promovida).data if promovida else None,
+            }
+        )
+
+
+# --------------------------------------------------------------------------- #
+# Control de acceso
+# --------------------------------------------------------------------------- #
+@extend_schema_view(
+    list=extend_schema(tags=["acceso"], summary="Bitácora de accesos"),
+    retrieve=extend_schema(tags=["acceso"], summary="Detalle de un acceso"),
+)
+class RegistroAccesoViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = RegistroAccesoSerializer
+    permission_classes = [EsPersonal]
+    filterset_class = filters.RegistroAccesoFilter
+    ordering_fields = ["fecha_hora", "latencia_ms"]
+
+    def get_queryset(self):
+        return RegistroAcceso.objects.select_related("socio__usuario")
+
+
+class ValidarAccesoView(APIView):
+    permission_classes = [EsPersonal]
+
+    @extend_schema(
+        tags=["acceso"],
+        summary="Validar código QR",
+        description="Registra el intento en la bitácora y responde PERMITIDO o DENEGADO con el motivo.",
+        request=ValidarAccesoSerializer,
+        responses=ResultadoAccesoSerializer,
+    )
+    def post(self, request):
+        entrada = ValidarAccesoSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        registro = services.validar_acceso(
+            entrada.validated_data["codigo"], entrada.validated_data["tipo"], request.user
+        )
+        data = RegistroAccesoSerializer(registro).data
+        membresia = registro.socio.membresia_actual() if registro.socio else None
+        data["membresia"] = (
+            {"plan": membresia.plan.nombre, "estado": membresia.estado, "vence": membresia.fecha_fin.isoformat()}
+            if membresia
+            else None
+        )
+        data["aforo"] = services.aforo_actual()
+        return Response(data)
+
+
+class AforoView(APIView):
+    permission_classes = [EsPersonal]
+
+    @extend_schema(
+        tags=["acceso"], summary="Aforo en tiempo real", responses=OpenApiResponse(description="Resumen de ocupación.")
+    )
+    def get(self, request):
+        return Response(services.resumen_aforo())

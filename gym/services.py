@@ -4,6 +4,7 @@ Lógica de negocio de FitLife.
 Se mantiene separada de las vistas para reutilizarla desde la API (DRF),
 las vistas HTML, el Django Admin y los tests.
 """
+
 import time
 import uuid
 from datetime import datetime, timedelta
@@ -63,9 +64,7 @@ def promover_lista_espera(sesion: Sesion) -> list[Reserva]:
     libres = sesion.cupo_maximo - sesion.confirmadas
     if libres <= 0 or sesion.cancelada:
         return promovidas
-    espera = list(
-        Reserva.objects.filter(sesion=sesion, estado=Reserva.Estado.EN_ESPERA).order_by("creada")[:libres]
-    )
+    espera = list(Reserva.objects.filter(sesion=sesion, estado=Reserva.Estado.EN_ESPERA).order_by("creada")[:libres])
     for r in espera:
         r.estado = Reserva.Estado.CONFIRMADA
         r.save(update_fields=["estado", "actualizada"])
@@ -117,14 +116,11 @@ def generar_sesiones(dias: int = 7) -> int:
 def _socios_dentro_qs():
     """Socios cuyo último acceso PERMITIDO de hoy fue una ENTRADA."""
     hoy = timezone.localdate()
-    ultimo = (
-        RegistroAcceso.objects.filter(
-            socio=OuterRef("pk"),
-            resultado=RegistroAcceso.Resultado.PERMITIDO,
-            fecha_hora__date=hoy,
-        )
-        .order_by("-fecha_hora", "-id")
-    )
+    ultimo = RegistroAcceso.objects.filter(
+        socio=OuterRef("pk"),
+        resultado=RegistroAcceso.Resultado.PERMITIDO,
+        fecha_hora__date=hoy,
+    ).order_by("-fecha_hora", "-id")
     return (
         Socio.objects.annotate(
             ultimo_tipo=Subquery(ultimo.values("tipo")[:1]),
@@ -245,11 +241,7 @@ def resumen_aforo() -> dict:
             n_esp=Count("reservas", filter=Q(reservas__estado=Reserva.Estado.EN_ESPERA)),
         )
     )
-    membresias = dict(
-        Membresia.objects.filter(fecha_inicio__lte=hoy)
-        .values_list("estado")
-        .annotate(n=Count("id"))
-    )
+    membresias = dict(Membresia.objects.filter(fecha_inicio__lte=hoy).values_list("estado").annotate(n=Count("id")))
 
     return {
         "instalacion": inst.nombre,

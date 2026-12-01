@@ -9,6 +9,7 @@ Relaciones principales (todas con claves foráneas en PostgreSQL):
     Socio 1──* Reserva *──1 Sesion *──1 Clase
     Socio 1──* RegistroAcceso
 """
+
 import uuid
 from datetime import timedelta
 
@@ -46,9 +47,7 @@ class Instalacion(models.Model):
     def principal(cls) -> "Instalacion":
         inst = cls.objects.order_by("id").first()
         if inst is None:
-            inst = cls.objects.create(
-                nombre="FitLife Central", capacidad_maxima=settings.FITLIFE_CAPACIDAD_DEFECTO
-            )
+            inst = cls.objects.create(nombre="FitLife Central", capacidad_maxima=settings.FITLIFE_CAPACIDAD_DEFECTO)
         return inst
 
 
@@ -72,14 +71,14 @@ class Plan(models.Model):
 
 
 class Socio(models.Model):
-    usuario = models.OneToOneField(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="socio"
-    )
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="socio")
     rut = models.CharField("RUT", max_length=12, unique=True, validators=[validar_rut])
     telefono = models.CharField(max_length=20, blank=True)
     fecha_nacimiento = models.DateField(null=True, blank=True)
     codigo_qr = models.UUIDField(
-        default=uuid.uuid4, unique=True, editable=False,
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
         help_text="Identificador único codificado en el QR de acceso.",
     )
     creado = models.DateTimeField(auto_now_add=True)
@@ -102,10 +101,7 @@ class Socio(models.Model):
         """Membresía que rige hoy (la de fecha de término más lejana ya iniciada)."""
         hoy = timezone.localdate()
         return (
-            self.membresias.select_related("plan")
-            .filter(fecha_inicio__lte=hoy)
-            .order_by("-fecha_fin", "-id")
-            .first()
+            self.membresias.select_related("plan").filter(fecha_inicio__lte=hoy).order_by("-fecha_fin", "-id").first()
         )
 
     def regenerar_qr(self):
@@ -189,11 +185,7 @@ class Membresia(models.Model):
     @property
     def habilita_acceso(self) -> bool:
         hoy = timezone.localdate()
-        return (
-            self.estado == self.Estado.ACTIVA
-            and self.fecha_inicio <= hoy <= self.fecha_fin
-            and self.esta_pagada
-        )
+        return self.estado == self.Estado.ACTIVA and self.fecha_inicio <= hoy <= self.fecha_fin and self.esta_pagada
 
     # --- transiciones de estado --------------------------------------------
     def congelar(self):
@@ -218,9 +210,9 @@ class Membresia(models.Model):
     @classmethod
     def actualizar_vencidas(cls) -> int:
         """Marca como VENCIDA toda membresía ACTIVA cuya fecha de término ya pasó."""
-        return cls.objects.filter(
-            estado=cls.Estado.ACTIVA, fecha_fin__lt=timezone.localdate()
-        ).update(estado=cls.Estado.VENCIDA)
+        return cls.objects.filter(estado=cls.Estado.ACTIVA, fecha_fin__lt=timezone.localdate()).update(
+            estado=cls.Estado.VENCIDA
+        )
 
 
 class Pago(models.Model):
@@ -265,7 +257,8 @@ class Clase(models.Model):
     cupo_maximo = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     duracion_minutos = models.PositiveIntegerField(default=60, validators=[MinValueValidator(15)])
     dias_semana = models.CharField(
-        max_length=20, default="0,2,4",
+        max_length=20,
+        default="0,2,4",
         help_text="Días en que se dicta, separados por coma (0=lunes … 6=domingo).",
     )
     hora_inicio = models.TimeField(help_text="Hora de inicio para la programación semanal.")
@@ -300,7 +293,8 @@ class Sesion(models.Model):
     clase = models.ForeignKey(Clase, on_delete=models.CASCADE, related_name="sesiones")
     inicio = models.DateTimeField()
     cupo_maximo = models.PositiveIntegerField(
-        validators=[MinValueValidator(1)], blank=True,
+        validators=[MinValueValidator(1)],
+        blank=True,
         help_text="Si se deja vacío se usa el cupo de la clase.",
     )
     cancelada = models.BooleanField(default=False)
@@ -393,9 +387,7 @@ class RegistroAcceso(models.Model):
         PERMITIDO = "PERMITIDO", "Permitido"
         DENEGADO = "DENEGADO", "Denegado"
 
-    socio = models.ForeignKey(
-        Socio, null=True, blank=True, on_delete=models.SET_NULL, related_name="accesos"
-    )
+    socio = models.ForeignKey(Socio, null=True, blank=True, on_delete=models.SET_NULL, related_name="accesos")
     codigo_leido = models.CharField(max_length=100)
     tipo = models.CharField(max_length=8, choices=Tipo.choices)
     resultado = models.CharField(max_length=9, choices=Resultado.choices)

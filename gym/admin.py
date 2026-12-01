@@ -1,4 +1,5 @@
 """Django Admin personalizado para FitLife."""
+
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
@@ -11,17 +12,27 @@ from . import services
 from .models import Clase, Instalacion, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 
 COLORES = {
-    "ACTIVA": "#198754", "VENCIDA": "#dc3545", "CONGELADA": "#0dcaf0",
-    "PAGADO": "#198754", "PENDIENTE": "#ffc107", "ANULADO": "#6c757d",
-    "CONFIRMADA": "#198754", "EN_ESPERA": "#fd7e14", "CANCELADA": "#6c757d", "ASISTIO": "#0d6efd",
-    "PERMITIDO": "#198754", "DENEGADO": "#dc3545",
+    "ACTIVA": "#198754",
+    "VENCIDA": "#dc3545",
+    "CONGELADA": "#0dcaf0",
+    "PAGADO": "#198754",
+    "PENDIENTE": "#ffc107",
+    "ANULADO": "#6c757d",
+    "CONFIRMADA": "#198754",
+    "EN_ESPERA": "#fd7e14",
+    "CANCELADA": "#6c757d",
+    "ASISTIO": "#0d6efd",
+    "PERMITIDO": "#198754",
+    "DENEGADO": "#dc3545",
 }
 
 
 def chip(valor, texto):
     return format_html(
-        '<span style="background:{};color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600">{}</span>',
-        COLORES.get(valor, "#6c757d"), texto,
+        '<span style="background:{};color:#fff;padding:2px 8px;border-radius:10px;'
+        'font-size:11px;font-weight:600">{}</span>',
+        COLORES.get(valor, "#6c757d"),
+        texto,
     )
 
 
@@ -47,8 +58,8 @@ class PlanAdmin(admin.ModelAdmin):
     search_fields = ("nombre", "descripcion")
 
     def get_queryset(self, request):
-        return super().get_queryset(request).annotate(
-            n_activas=Count("membresias", filter=Q(membresias__estado="ACTIVA"))
+        return (
+            super().get_queryset(request).annotate(n_activas=Count("membresias", filter=Q(membresias__estado="ACTIVA")))
         )
 
     @admin.display(description="Precio", ordering="precio")
@@ -269,9 +280,13 @@ class SesionAdmin(admin.ModelAdmin):
     list_select_related = ("clase",)
 
     def get_queryset(self, request):
-        return super().get_queryset(request).annotate(
-            n_conf=Count("reservas", filter=Q(reservas__estado__in=Reserva.ESTADOS_CON_CUPO)),
-            n_esp=Count("reservas", filter=Q(reservas__estado="EN_ESPERA")),
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(
+                n_conf=Count("reservas", filter=Q(reservas__estado__in=Reserva.ESTADOS_CON_CUPO)),
+                n_esp=Count("reservas", filter=Q(reservas__estado="EN_ESPERA")),
+            )
         )
 
     @admin.display(description="Confirmadas", ordering="n_conf")
@@ -289,7 +304,8 @@ class SesionAdmin(admin.ModelAdmin):
         return format_html(
             '<div style="width:100px;background:#e9ecef;border-radius:4px">'
             '<div style="width:{}px;background:{};height:10px;border-radius:4px"></div></div>',
-            pct, color,
+            pct,
+            color,
         )
 
     def save_model(self, request, obj, form, change):

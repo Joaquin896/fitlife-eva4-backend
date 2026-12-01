@@ -1,4 +1,5 @@
 """Validación de RUT chileno (algoritmo módulo 11)."""
+
 from django.core.exceptions import ValidationError
 
 

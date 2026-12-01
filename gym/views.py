@@ -1,4 +1,5 @@
 """Vistas HTML (templates) de FitLife."""
+
 from collections import OrderedDict
 from datetime import timedelta
 from io import BytesIO
@@ -21,21 +22,37 @@ from django.views.generic import CreateView, DeleteView, ListView, TemplateView,
 
 from . import services
 from .forms import (
-    ClaseForm, MembresiaForm, PagoForm, PlanForm, ReservaManualForm, SesionForm, SocioForm,
+    ClaseForm,
+    MembresiaForm,
+    PagoForm,
+    PlanForm,
+    ReservaManualForm,
+    SesionForm,
+    SocioForm,
 )
 from .models import Clase, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 from .permissions import SoloPersonalMixin, SoloSocioMixin, es_personal, es_socio
 
 COLORES_ESTADO = {
-    "ACTIVA": "success", "VENCIDA": "danger", "CONGELADA": "info",
-    "PAGADO": "success", "PENDIENTE": "warning", "ANULADO": "secondary",
-    "CONFIRMADA": "success", "EN_ESPERA": "warning", "CANCELADA": "secondary", "ASISTIO": "primary",
-    "PERMITIDO": "success", "DENEGADO": "danger",
+    "ACTIVA": "success",
+    "VENCIDA": "danger",
+    "CONGELADA": "info",
+    "PAGADO": "success",
+    "PENDIENTE": "warning",
+    "ANULADO": "secondary",
+    "CONFIRMADA": "success",
+    "EN_ESPERA": "warning",
+    "CANCELADA": "secondary",
+    "ASISTIO": "primary",
+    "PERMITIDO": "success",
+    "DENEGADO": "danger",
 }
 
 
 def badge(valor, texto=None):
-    return format_html('<span class="badge text-bg-{}">{}</span>', COLORES_ESTADO.get(valor, "secondary"), texto or valor)
+    return format_html(
+        '<span class="badge text-bg-{}">{}</span>', COLORES_ESTADO.get(valor, "secondary"), texto or valor
+    )
 
 
 def clp(valor):
@@ -62,6 +79,7 @@ class DashboardView(LoginRequiredMixin, SoloPersonalMixin, TemplateView):
 
 class AccesoView(LoginRequiredMixin, SoloPersonalMixin, TemplateView):
     """Pantalla del torniquete: lector QR (teclado) o simulación de escaneo."""
+
     template_name = "gym/acceso.html"
 
     def get_context_data(self, **kwargs):
@@ -70,11 +88,13 @@ class AccesoView(LoginRequiredMixin, SoloPersonalMixin, TemplateView):
         socios = []
         for s in Socio.objects.select_related("usuario"):
             m = s.membresia_actual()
-            socios.append({
-                "obj": s,
-                "estado": m.estado if m else "SIN MEMBRESÍA",
-                "pagada": m.esta_pagada if m else False,
-            })
+            socios.append(
+                {
+                    "obj": s,
+                    "estado": m.estado if m else "SIN MEMBRESÍA",
+                    "pagada": m.esta_pagada if m else False,
+                }
+            )
         ctx["socios"] = socios
         return ctx
 
@@ -87,7 +107,8 @@ class ClasesView(LoginRequiredMixin, TemplateView):
         ahora = timezone.now()
         sesiones = (
             Sesion.objects.filter(inicio__gte=ahora - timedelta(hours=1), inicio__lte=ahora + timedelta(days=7))
-            .select_related("clase").order_by("inicio")
+            .select_related("clase")
+            .order_by("inicio")
         )
         socio = getattr(self.request.user, "socio", None)
         por_dia = OrderedDict()
@@ -106,13 +127,19 @@ class SesionDetalleView(LoginRequiredMixin, SoloPersonalMixin, View):
 
     def get(self, request, pk):
         sesion = get_object_or_404(Sesion.objects.select_related("clase"), pk=pk)
-        return render(request, self.template_name, {
-            "sesion": sesion,
-            "confirmadas": sesion.reservas.filter(estado__in=Reserva.ESTADOS_CON_CUPO).select_related("socio__usuario"),
-            "espera": sesion.reservas.filter(estado=Reserva.Estado.EN_ESPERA).select_related("socio__usuario"),
-            "canceladas": sesion.reservas.filter(estado=Reserva.Estado.CANCELADA).select_related("socio__usuario"),
-            "form": ReservaManualForm(),
-        })
+        return render(
+            request,
+            self.template_name,
+            {
+                "sesion": sesion,
+                "confirmadas": sesion.reservas.filter(estado__in=Reserva.ESTADOS_CON_CUPO).select_related(
+                    "socio__usuario"
+                ),
+                "espera": sesion.reservas.filter(estado=Reserva.Estado.EN_ESPERA).select_related("socio__usuario"),
+                "canceladas": sesion.reservas.filter(estado=Reserva.Estado.CANCELADA).select_related("socio__usuario"),
+                "form": ReservaManualForm(),
+            },
+        )
 
     def post(self, request, pk):
         sesion = get_object_or_404(Sesion, pk=pk)
@@ -232,7 +259,9 @@ def _estado_membresia_socio(s):
 
 ENTIDADES = {
     "planes": {
-        "modelo": Plan, "form": PlanForm, "titulo": "Planes",
+        "modelo": Plan,
+        "form": PlanForm,
+        "titulo": "Planes",
         "buscar": ["nombre"],
         "columnas": [
             ("Nombre", lambda o: o.nombre),
@@ -242,7 +271,9 @@ ENTIDADES = {
         ],
     },
     "socios": {
-        "modelo": Socio, "form": SocioForm, "titulo": "Socios",
+        "modelo": Socio,
+        "form": SocioForm,
+        "titulo": "Socios",
         "qs": lambda: Socio.objects.select_related("usuario"),
         "buscar": ["rut", "usuario__first_name", "usuario__last_name", "usuario__username"],
         "columnas": [
@@ -255,7 +286,9 @@ ENTIDADES = {
         ],
     },
     "membresias": {
-        "modelo": Membresia, "form": MembresiaForm, "titulo": "Membresías",
+        "modelo": Membresia,
+        "form": MembresiaForm,
+        "titulo": "Membresías",
         "qs": lambda: Membresia.objects.select_related("socio__usuario", "plan"),
         "buscar": ["socio__rut", "socio__usuario__first_name", "socio__usuario__last_name", "plan__nombre"],
         "filtro_estado": Membresia.Estado.choices,
@@ -266,11 +299,16 @@ ENTIDADES = {
             ("Inicio", lambda o: f"{o.fecha_inicio:%d-%m-%Y}"),
             ("Término", lambda o: f"{o.fecha_fin:%d-%m-%Y}"),
             ("Estado", lambda o: badge(o.estado, o.get_estado_display())),
-            ("Pagada", lambda o: badge("PAGADO" if o.esta_pagada else "PENDIENTE", "Sí" if o.esta_pagada else "Pendiente")),
+            (
+                "Pagada",
+                lambda o: badge("PAGADO" if o.esta_pagada else "PENDIENTE", "Sí" if o.esta_pagada else "Pendiente"),
+            ),
         ],
     },
     "pagos": {
-        "modelo": Pago, "form": PagoForm, "titulo": "Pagos",
+        "modelo": Pago,
+        "form": PagoForm,
+        "titulo": "Pagos",
         "qs": lambda: Pago.objects.select_related("membresia__socio__usuario", "membresia__plan"),
         "buscar": ["referencia", "membresia__socio__rut", "membresia__socio__usuario__last_name"],
         "filtro_estado": Pago.Estado.choices,
@@ -284,7 +322,9 @@ ENTIDADES = {
         ],
     },
     "clases": {
-        "modelo": Clase, "form": ClaseForm, "titulo": "Clases grupales",
+        "modelo": Clase,
+        "form": ClaseForm,
+        "titulo": "Clases grupales",
         "buscar": ["nombre", "instructor"],
         "columnas": [
             ("Clase", lambda o: o.nombre),
@@ -296,7 +336,9 @@ ENTIDADES = {
         ],
     },
     "sesiones": {
-        "modelo": Sesion, "form": SesionForm, "titulo": "Sesiones programadas",
+        "modelo": Sesion,
+        "form": SesionForm,
+        "titulo": "Sesiones programadas",
         "qs": lambda: Sesion.objects.select_related("clase").filter(inicio__gte=timezone.now() - timedelta(days=1)),
         "buscar": ["clase__nombre"],
         "columnas": [
@@ -308,7 +350,9 @@ ENTIDADES = {
         ],
     },
     "accesos": {
-        "modelo": RegistroAcceso, "form": None, "titulo": "Registro de accesos",
+        "modelo": RegistroAcceso,
+        "form": None,
+        "titulo": "Registro de accesos",
         "solo_lectura": True,
         "qs": lambda: RegistroAcceso.objects.select_related("socio__usuario"),
         "buscar": ["codigo_leido", "socio__rut", "socio__usuario__last_name", "motivo"],
@@ -427,5 +471,8 @@ class CrudDeleteView(EntidadMixin, DeleteView):
                 obj.delete()
             messages.success(self.request, "Registro eliminado.")
         except ProtectedError:
-            messages.error(self.request, "No se puede eliminar: tiene registros asociados (por ejemplo, membresías). Puede desactivarlo.")
+            messages.error(
+                self.request,
+                "No se puede eliminar: tiene registros asociados (por ejemplo, membresías). Puede desactivarlo.",
+            )
         return redirect(self.get_success_url())

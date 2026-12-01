@@ -54,7 +54,9 @@ class SocioForm(BootstrapMixin, forms.ModelForm):
     last_name = forms.CharField(label="Apellido", max_length=150)
     email = forms.EmailField(label="Correo", required=False)
     password = forms.CharField(
-        label="Contraseña", widget=forms.PasswordInput, required=False,
+        label="Contraseña",
+        widget=forms.PasswordInput,
+        required=False,
         help_text="Obligatoria al crear. Al editar, déjela vacía para no cambiarla.",
     )
 
@@ -138,8 +140,17 @@ class PagoForm(BootstrapMixin, forms.ModelForm):
 class ClaseForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Clase
-        fields = ["nombre", "descripcion", "instructor", "sala", "cupo_maximo",
-                  "duracion_minutos", "dias_semana", "hora_inicio", "activa"]
+        fields = [
+            "nombre",
+            "descripcion",
+            "instructor",
+            "sala",
+            "cupo_maximo",
+            "duracion_minutos",
+            "dias_semana",
+            "hora_inicio",
+            "activa",
+        ]
         widgets = {
             "descripcion": forms.Textarea(attrs={"rows": 2}),
             "hora_inicio": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),

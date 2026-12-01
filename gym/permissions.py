@@ -5,6 +5,7 @@ Roles del sistema:
                       CRUD de socios, membresías, pagos y clases.
   * Socio          -> usuario con perfil Socio: ve su membresía, su QR y reserva clases.
 """
+
 from django.contrib.auth.mixins import UserPassesTestMixin
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
@@ -14,8 +15,7 @@ GRUPO_SOCIO = "Socio"
 
 def es_personal(user) -> bool:
     return bool(
-        user and user.is_authenticated
-        and (user.is_superuser or user.groups.filter(name=GRUPO_RECEPCION).exists())
+        user and user.is_authenticated and (user.is_superuser or user.groups.filter(name=GRUPO_RECEPCION).exists())
     )
 
 

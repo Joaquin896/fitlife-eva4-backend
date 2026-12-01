@@ -67,7 +67,7 @@
 const COLOR = { normal: 'bg-success', alerta: 'bg-warning', lleno: 'bg-danger' };
 async function refrescar() {
   try {
-    const d = await api('/api/aforo/');
+    const d = await api('/api/v1/aforo/');
     document.getElementById('instalacion').textContent = d.instalacion;
     document.getElementById('actualizado').textContent = d.actualizado;
     document.getElementById('ocupacion').textContent = d.ocupacion;

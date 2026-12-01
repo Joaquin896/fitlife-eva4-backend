@@ -61,7 +61,7 @@ function mostrar(tipo, texto) {
 document.querySelectorAll('[data-reservar]').forEach(b => b.addEventListener('click', async () => {
   b.disabled = true;
   try {
-    const r = await api(`/api/sesiones/${b.dataset.reservar}/reservar/`, { method: 'POST', body: '{}' });
+    const r = await api(`/api/v1/sesiones/${b.dataset.reservar}/reservar/`, { method: 'POST', body: '{}' });
     mostrar('success', r.estado === 'CONFIRMADA'
       ? 'Reserva confirmada.' : `Clase llena: quedaste en lista de espera (posición ${r.posicion_espera}).`);
     setTimeout(() => location.reload(), 1200);
@@ -70,7 +70,7 @@ document.querySelectorAll('[data-reservar]').forEach(b => b.addEventListener('cl
 document.querySelectorAll('[data-cancelar]').forEach(b => b.addEventListener('click', async () => {
   if (!confirm('¿Cancelar esta reserva?')) return;
   try {
-    await api(`/api/reservas/${b.dataset.cancelar}/cancelar/`, { method: 'POST', body: '{}' });
+    await api(`/api/v1/reservas/${b.dataset.cancelar}/cancelar/`, { method: 'POST', body: '{}' });
     mostrar('success', 'Reserva cancelada. Si había lista de espera, el siguiente socio fue confirmado.');
     setTimeout(() => location.reload(), 1200);
   } catch (e) { mostrar('danger', e.message); }

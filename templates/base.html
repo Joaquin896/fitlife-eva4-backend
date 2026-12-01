@@ -36,7 +36,7 @@
             </ul>
           </li>
           {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Django Admin</a></li>{% endif %}
-          <li class="nav-item"><a class="nav-link" href="/api/">API</a></li>
+          <li class="nav-item"><a class="nav-link" href="/api/v1/docs/">API</a></li>
         {% elif es_socio %}
           <li class="nav-item"><a class="nav-link" href="{% url 'mi_cuenta' %}">Mi cuenta</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'clases' %}">Reservar clases</a></li>

@@ -8,6 +8,7 @@ Usuarios creados (misma contraseña para todos, por defecto la variable DEMO_PAS
     recepcion  -> grupo Recepcion
     ana, bruno, carla, diego, elena, felipe -> socios con distintos estados
 """
+
 import os
 from datetime import time, timedelta
 
@@ -51,7 +52,9 @@ class Command(BaseCommand):
         recepcion.permissions.set(Permission.objects.filter(content_type__app_label="gym", codename__in=codenames))
 
         # --- Instalación y planes --------------------------------------------
-        Instalacion.objects.get_or_create(nombre="FitLife Central", defaults={"capacidad_maxima": 30, "umbral_alerta": 80})
+        Instalacion.objects.get_or_create(
+            nombre="FitLife Central", defaults={"capacidad_maxima": 30, "umbral_alerta": 80}
+        )
         planes = {}
         for nombre, precio, dias, desc in [
             ("Estudiante", 19990, 30, "Acceso de lunes a viernes, presentando credencial vigente."),
@@ -77,9 +80,9 @@ class Command(BaseCommand):
             # username, nombre, apellido, rut, plan, inicio(días), estado, pagado
             ("ana", "Ana", "Torres", 18456789, "Mensual", -5, "ACTIVA", True),
             ("bruno", "Bruno", "Díaz", 17234567, "Trimestral", -20, "ACTIVA", True),
-            ("carla", "Carla", "Muñoz", 19876543, "Mensual", -45, "ACTIVA", True),      # quedará VENCIDA
+            ("carla", "Carla", "Muñoz", 19876543, "Mensual", -45, "ACTIVA", True),  # quedará VENCIDA
             ("diego", "Diego", "Rojas", 16543210, "Anual", -100, "CONGELADA", True),
-            ("elena", "Elena", "Soto", 20123456, "Estudiante", -2, "ACTIVA", False),    # pago pendiente
+            ("elena", "Elena", "Soto", 20123456, "Estudiante", -2, "ACTIVA", False),  # pago pendiente
             ("felipe", "Felipe", "Vargas", 15987654, "Mensual", -1, "ACTIVA", True),
         ]
         grupo_socio = Group.objects.get(name=GRUPO_SOCIO)
@@ -92,7 +95,9 @@ class Command(BaseCommand):
                 usuario.set_password(pwd)
                 usuario.save()
             usuario.groups.add(grupo_socio)
-            socio, _ = Socio.objects.get_or_create(usuario=usuario, defaults={"rut": rut(cuerpo), "telefono": "+56 9 5555 0000"})
+            socio, _ = Socio.objects.get_or_create(
+                usuario=usuario, defaults={"rut": rut(cuerpo), "telefono": "+56 9 5555 0000"}
+            )
             if socio.membresias.exists():
                 continue
             p = planes[plan]
@@ -103,16 +108,26 @@ class Command(BaseCommand):
                 m.congelada_desde = hoy - timedelta(days=10)
                 m.save()
             Pago.objects.create(
-                membresia=m, monto=p.precio,
+                membresia=m,
+                monto=p.precio,
                 metodo=Pago.Metodo.DEBITO if pagado else Pago.Metodo.TRANSFERENCIA,
                 estado=Pago.Estado.PAGADO if pagado else Pago.Estado.PENDIENTE,
-                referencia=f"B-{1000 + socio.pk}", registrado_por=u,
+                referencia=f"B-{1000 + socio.pk}",
+                registrado_por=u,
             )
 
         # --- Clases grupales (programación semanal) ---------------------------
         for nombre, instructor, sala, cupo, dias, hora, dur, desc in [
-            ("Spinning", "Camila Pérez", "Sala Bici", 2, "0,1,2,3,4,5,6", time(19, 0), 45,
-             "Cupo reducido (2) para demostrar la lista de espera."),
+            (
+                "Spinning",
+                "Camila Pérez",
+                "Sala Bici",
+                2,
+                "0,1,2,3,4,5,6",
+                time(19, 0),
+                45,
+                "Cupo reducido (2) para demostrar la lista de espera.",
+            ),
             ("Yoga", "Javier Fuentes", "Sala Zen", 15, "0,2,4", time(8, 0), 60, "Yoga vinyasa todos los niveles."),
             ("Funcional", "Paula Reyes", "Sala 1", 12, "1,3,5", time(18, 0), 50, "Entrenamiento funcional HIIT."),
             ("Pilates", "Andrea Lagos", "Sala Zen", 10, "1,3", time(10, 0), 55, "Pilates mat."),
@@ -120,8 +135,15 @@ class Command(BaseCommand):
         ]:
             Clase.objects.get_or_create(
                 nombre=nombre,
-                defaults={"instructor": instructor, "sala": sala, "cupo_maximo": cupo, "dias_semana": dias,
-                          "hora_inicio": hora, "duracion_minutos": dur, "descripcion": desc},
+                defaults={
+                    "instructor": instructor,
+                    "sala": sala,
+                    "cupo_maximo": cupo,
+                    "dias_semana": dias,
+                    "hora_inicio": hora,
+                    "duracion_minutos": dur,
+                    "descripcion": desc,
+                },
             )
         n = services.generar_sesiones(7)
         Membresia.actualizar_vencidas()

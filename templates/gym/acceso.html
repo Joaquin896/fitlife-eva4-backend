@@ -66,7 +66,7 @@ async function validar(codigo) {
   if (!codigo) return;
   const t0 = performance.now();
   try {
-    const r = await api('/api/acceso/validar/', {
+    const r = await api('/api/v1/acceso/validar/', {
       method: 'POST',
       body: JSON.stringify({ codigo, tipo: document.getElementById('tipo').value }),
     });
@@ -77,7 +77,7 @@ async function validar(codigo) {
       <div class="titulo">${ok ? 'ACCESO PERMITIDO' : 'ACCESO DENEGADO'} · ${r.tipo}</div>
       <div class="fs-5 fw-semibold">${escapeHtml(r.socio_nombre || 'Socio no identificado')}</div>
       <div>${escapeHtml(r.motivo)}</div>
-      ${r.membresia ? `<div class="small mt-1">Plan ${escapeHtml(r.membresia.plan)} · ${r.membresia.estado} · vence ${r.membresia.vence}</div>` : ''}
+      ${r.membresia ? `<div class="small mt-1">Plan ${escapeHtml(r.membresia.plan)} · ${r.membresia.estado} · vence ${new Date(r.membresia.vence + 'T00:00').toLocaleDateString('es-CL')}</div>` : ''}
       <div class="small mt-2">Validación en servidor: <strong>${r.latencia_ms} ms</strong> · ida y vuelta: ${total} ms · aforo actual: ${r.aforo}</div>`;
   } catch (e) {
     caja.className = 'resultado-acceso card p-4 denegado';
