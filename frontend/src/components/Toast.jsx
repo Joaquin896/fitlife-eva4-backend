@@ -25,7 +25,7 @@ export function ToastProvider({ children }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-start gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-lg"
+            className="animar-aviso pointer-events-auto flex items-start gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-lg"
           >
             {t.type === "success" ? (
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />

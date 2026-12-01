@@ -114,12 +114,12 @@ export function Modal({ open, title, description, onClose, children, footer, siz
     <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center" role="dialog" aria-modal="true">
       <button
         type="button"
-        className="absolute inset-0 cursor-default bg-slate-900/40 backdrop-blur-[2px]"
+        className="animar-fondo absolute inset-0 cursor-default bg-slate-900/40 backdrop-blur-[2px]"
         onClick={onClose}
         aria-label="Cerrar"
         tabIndex={-1}
       />
-      <div className={cx("relative w-full rounded-xl bg-white shadow-xl", size === "lg" ? "max-w-2xl" : "max-w-lg")}>
+      <div className={cx("animar-modal relative w-full rounded-xl bg-white shadow-xl", size === "lg" ? "max-w-2xl" : "max-w-lg")}>
         <header className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
           <div>
             <h3 className="text-base font-semibold text-slate-900">{title}</h3>

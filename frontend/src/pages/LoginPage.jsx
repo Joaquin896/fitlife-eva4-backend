@@ -1,14 +1,15 @@
 import { Activity, Lock, ShieldCheck, User } from "lucide-react";
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 
 import { apiOrigin } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { Button, Field, Input } from "../components/ui";
+import { useNavegarAnimado } from "../lib/transiciones";
 
 export default function LoginPage() {
   const { user, login } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useNavegarAnimado();
   const location = useLocation();
   const [form, setForm] = useState({ username: "", password: "" });
   const [error, setError] = useState(null);
@@ -52,7 +53,7 @@ export default function LoginPage() {
       </div>
 
       <div className="flex items-center justify-center px-6 py-12">
-        <form onSubmit={submit} method="post" className="w-full max-w-sm space-y-6">
+        <form onSubmit={submit} method="post" className="animar-entrada w-full max-w-sm space-y-6">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Iniciar sesión</h2>
             <p className="mt-1 text-sm text-slate-500">Ingresa con tu cuenta de recepción o de socio.</p>

@@ -646,7 +646,9 @@ export default function ClasesPage() {
           ))}
         </div>
       )}
-      {esPersonal && vista === "clases" ? <GestionClases /> : <Agenda esSocio={esSocio} esPersonal={esPersonal} />}
+      <div key={vista} className="animar-entrada">
+        {esPersonal && vista === "clases" ? <GestionClases /> : <Agenda esSocio={esSocio} esPersonal={esPersonal} />}
+      </div>
     </>
   );
 }

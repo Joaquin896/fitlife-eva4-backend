@@ -13,9 +13,10 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { NavLinkAnimado } from "./LinkAnimado";
 import { Badge } from "./ui";
 
 const NAV = [
@@ -34,7 +35,7 @@ function Sidebar({ onNavigate }) {
   return (
     <nav className="flex h-full flex-col gap-1 px-3 py-4">
       {NAV.filter((i) => !i.personal || esPersonal).map(({ to, label, icon: Icon, end }) => (
-        <NavLink
+        <NavLinkAnimado
           key={to}
           to={to}
           end={end}
@@ -47,7 +48,7 @@ function Sidebar({ onNavigate }) {
         >
           <Icon className="size-4" />
           {label}
-        </NavLink>
+        </NavLinkAnimado>
       ))}
     </nav>
   );
@@ -69,6 +70,7 @@ function Brand() {
 export default function Layout() {
   const { user, logout, esPersonal } = useAuth();
   const [abierto, setAbierto] = useState(false);
+  const { pathname } = useLocation();
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
@@ -83,12 +85,12 @@ export default function Layout() {
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
             type="button"
-            className="absolute inset-0 cursor-default bg-slate-900/40"
+            className="animar-fondo absolute inset-0 cursor-default bg-slate-900/40"
             onClick={() => setAbierto(false)}
             aria-label="Cerrar menú"
             tabIndex={-1}
           />
-          <aside className="relative h-full w-64 bg-white shadow-xl">
+          <aside className="animar-cajon relative h-full w-64 bg-white shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
               <Brand />
               <button onClick={() => setAbierto(false)} aria-label="Cerrar menú">
@@ -122,8 +124,11 @@ export default function Layout() {
             </button>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-8">
-          <Outlet />
+        <main className="vista-pagina mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-8">
+          {/* La clave por ruta vuelve a montar el contenedor y dispara la animación de entrada. */}
+          <div key={pathname} className="pagina">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

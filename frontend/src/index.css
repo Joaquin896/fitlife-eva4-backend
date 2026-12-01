@@ -9,3 +9,68 @@
   html { color-scheme: light; }
   :focus-visible { outline: 2px solid var(--color-emerald-500); outline-offset: 2px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Transiciones entre páginas
+   - Al cambiar de ruta, el contenido nuevo entra con un desplazamiento suave y
+     sus bloques (encabezado, tarjetas, tablas) aparecen escalonados.
+   - Donde el navegador soporta View Transitions (Chrome, Edge, Safari 18+), la
+     página anterior además se desvanece en lugar de desaparecer de golpe.
+   - Con "reducir movimiento" activado en el sistema no se anima nada.
+   --------------------------------------------------------------------------- */
+@keyframes entrar-subiendo {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes salir-subiendo {
+  to { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-entrada {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cajon-entrada {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+@keyframes aviso-entrada {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer components {
+  /* Los modales (role="dialog") tienen su propia animación y no deben esperar el escalonado. */
+  .pagina > :not([role="dialog"]) { animation: entrar-subiendo 420ms cubic-bezier(0.16, 1, 0.3, 1) both 120ms; }
+  .pagina > :nth-child(2) { animation-delay: 170ms; }
+  .pagina > :nth-child(3) { animation-delay: 220ms; }
+  .pagina > :nth-child(4) { animation-delay: 270ms; }
+  .pagina > :nth-child(n + 5) { animation-delay: 320ms; }
+
+  .animar-entrada { animation: entrar-subiendo 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animar-fondo { animation: aparecer 200ms ease-out both; }
+  .animar-modal { animation: modal-entrada 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animar-cajon { animation: cajon-entrada 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animar-aviso { animation: aviso-entrada 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+}
+
+/* View Transitions: sólo se anima el área de contenido; menú y encabezado quedan fijos. */
+.vista-pagina { view-transition-name: pagina; }
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(pagina),
+::view-transition-new(pagina) { animation: none; }
+::view-transition-old(pagina) { animation: salir-subiendo 140ms ease-in both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pagina > :not([role="dialog"]),
+  .animar-entrada,
+  .animar-fondo,
+  .animar-modal,
+  .animar-cajon,
+  .animar-aviso { animation: none; }
+  ::view-transition-old(pagina) { animation: none; }
+}

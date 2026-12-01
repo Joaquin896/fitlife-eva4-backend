@@ -1,7 +1,7 @@
 import { AlertTriangle, CalendarClock, DoorOpen, Gauge, LogIn, ShieldX, Timer, Users } from "lucide-react";
-import { Link } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { LinkAnimado } from "../components/LinkAnimado";
 import { Badge, Card, EmptyState, ErrorBanner, EstadoBadge, PageHeader, Spinner, Table } from "../components/ui";
 import { formatCLP, formatFecha } from "../lib/format";
 import { useApi } from "../lib/useApi";
@@ -83,7 +83,7 @@ function PanelPersonal() {
           </Card>
         </div>
 
-        <Card title="Clases de hoy" className="lg:col-span-2" padded={false} action={<Link to="/clases" className="text-sm font-medium text-emerald-700 hover:underline">Ver agenda</Link>}>
+        <Card title="Clases de hoy" className="lg:col-span-2" padded={false} action={<LinkAnimado to="/clases" className="text-sm font-medium text-emerald-700 hover:underline">Ver agenda</LinkAnimado>}>
           <Table
             rows={data.clases_hoy}
             empty={<EmptyState icon={CalendarClock} title="No hay clases programadas hoy" />}
@@ -112,7 +112,7 @@ function PanelPersonal() {
             ]}
           />
         </Card>
-        <Card title="Últimos accesos" padded={false} action={<Link to="/accesos" className="text-sm font-medium text-emerald-700 hover:underline">Validar QR</Link>}>
+        <Card title="Últimos accesos" padded={false} action={<LinkAnimado to="/accesos" className="text-sm font-medium text-emerald-700 hover:underline">Validar QR</LinkAnimado>}>
           <Table
             rowKey="_k"
             rows={data.ultimos_accesos.map((a, i) => ({ ...a, _k: i }))}
@@ -171,15 +171,15 @@ function PanelSocio() {
       </Card>
       <Card title="Accesos rápidos">
         <div className="flex flex-col gap-2 text-sm">
-          <Link to="/clases" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
+          <LinkAnimado to="/clases" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
             Reservar una clase →
-          </Link>
-          <Link to="/membresias" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
+          </LinkAnimado>
+          <LinkAnimado to="/membresias" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
             Historial de membresías →
-          </Link>
-          <Link to="/recursos" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
+          </LinkAnimado>
+          <LinkAnimado to="/recursos" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
             Reglamento y documentos →
-          </Link>
+          </LinkAnimado>
         </div>
       </Card>
     </div>
