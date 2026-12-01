@@ -13,3 +13,5 @@ infra-state.env
 evidencias/zap/*.tmp
 coverage.xml
 .coverage
+openapi.yaml
+node_modules/
