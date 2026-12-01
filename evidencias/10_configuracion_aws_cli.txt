@@ -1,0 +1,316 @@
+
+######## E01 EC2 - instancias del proyecto (frontend y backend separados) ########
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                                                    DescribeInstances                                                                                                   |
++----------+----------------+----------------+----------------------+------------+---------------------------------+-----------------------------------------------------------------+----------------------+------------+
+|  IMDSv2  |      IP        |   IPPrivada    |         Id           | Monitoreo  |             Nombre              |                               Rol                               |         SG           |   Tipo     |
++----------+----------------+----------------+----------------------+------------+---------------------------------+-----------------------------------------------------------------+----------------------+------------+
+|  required|  100.31.69.110 |  172.31.36.128 |  i-00071284095c80c69 |  disabled  |  fitlife-herramientas-sast-dast |  arn:aws:iam::116909126057:instance-profile/LabInstanceProfile  |  fitlife-tools-sg    |  t3.large  |
+|  required|  54.86.172.199 |  172.31.30.254 |  i-03e7aacd7daeb082a |  enabled   |  fitlife-frontend               |  arn:aws:iam::116909126057:instance-profile/LabInstanceProfile  |  fitlife-frontend-sg |  t3.micro  |
+|  required|  54.198.95.189 |  172.31.22.183 |  i-09e15fff4d2cfbfa3 |  enabled   |  fitlife-backend                |  arn:aws:iam::116909126057:instance-profile/LabInstanceProfile  |  fitlife-backend-sg  |  t3.small  |
++----------+----------------+----------------+----------------------+------------+---------------------------------+-----------------------------------------------------------------+----------------------+------------+
+---------------------------------------------
+|              DescribeVolumes              |
++----------+------+-------------------------+
+|  Cifrado | Tam  |           Vol           |
++----------+------+-------------------------+
+|  True    |  20  |  vol-0b7e1c064cb0f5290  |
+|  True    |  20  |  vol-0b6e3f31160ad1b30  |
++----------+------+-------------------------+
+
+######## E02 Security Groups ########
+{
+    "Nombre": "fitlife-frontend-sg",
+    "Entrada": [
+        {
+            "Puerto": 80,
+            "Desde": [
+                "0.0.0.0/0"
+            ],
+            "DesdeSG": [],
+            "Desc": "HTTP navegadores"
+        }
+    ]
+}
+{
+    "Nombre": "fitlife-backend-sg",
+    "Entrada": [
+        {
+            "Puerto": 80,
+            "Desde": [
+                "0.0.0.0/0"
+            ],
+            "DesdeSG": [],
+            "Desc": "HTTP API Gateway (sin IP fija)"
+        }
+    ]
+}
+{
+    "Nombre": "fitlife-rds-sg",
+    "Entrada": [
+        {
+            "Puerto": 5432,
+            "Desde": [],
+            "DesdeSG": [
+                "sg-04bf227a8a0b67b40"
+            ],
+            "Desc": "PostgreSQL solo desde EC2 backend"
+        }
+    ]
+}
+SG del backend (referenciado por RDS): sg-04bf227a8a0b67b40
+
+######## E03 RDS PostgreSQL - configuracion de seguridad y respaldos ########
+{
+    "Id": "fitlife-db",
+    "Motor": "postgres",
+    "Version": "16.13",
+    "Clase": "db.t3.micro",
+    "Estado": "backing-up",
+    "Endpoint": "fitlife-db.c1socu64qtv2.us-east-1.rds.amazonaws.com",
+    "Puerto": 5432,
+    "AccesoPublico": false,
+    "CifradoEnReposo": true,
+    "KmsKey": "arn:aws:kms:us-east-1:116909126057:key/b4c56937-0f2a-4064-b9e9-605f57be4918",
+    "SecurityGroups": [
+        "sg-0a80463d967a9fbdb"
+    ],
+    "RetencionBackupDias": 7,
+    "VentanaBackup": "06:00-06:30",
+    "UltimoPuntoRestaurable": "2026-12-01T13:08:52+00:00",
+    "CertificadoCA": "rds-ca-rsa2048-g1",
+    "LogsCloudWatch": [
+        "postgresql"
+    ],
+    "MultiAZ": false
+}
+
+######## E04 RDS - snapshots (manuales y automaticos) ########
+--------------------------------------------------------------------------------------------------------------
+|                                             DescribeDBSnapshots                                            |
++---------+------------------------------------+------------+-----------------------------------+------------+
+| Cifrado |              Creado                |  Estado    |             Snapshot              |   Tipo     |
++---------+------------------------------------+------------+-----------------------------------+------------+
+|  True   |  2026-12-01T13:08:21.616000+00:00  |  available |  fitlife-7h-20261201-1308         |  manual    |
+|  True   |  2026-12-01T13:14:46.165000+00:00  |  creating  |  fitlife-7h-20261201-1314         |  manual    |
+|  True   |  2026-12-01T13:05:11.557000+00:00  |  available |  fitlife-manual-eva4              |  manual    |
+|  True   |  2026-12-01T12:57:03.169000+00:00  |  available |  rds:fitlife-db-2026-12-01-12-57  |  automated |
++---------+------------------------------------+------------+-----------------------------------+------------+
+
+######## E05 S3 - bucket fitlife-eva4-116909126057 ########
+-- Block Public Access:
+{
+    "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+    }
+}
+-- Cifrado por defecto:
+{
+    "ServerSideEncryptionConfiguration": {
+        "Rules": [
+            {
+                "ApplyServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "AES256"
+                },
+                "BucketKeyEnabled": true,
+                "BlockedEncryptionTypes": {
+                    "EncryptionType": [
+                        "SSE-C"
+                    ]
+                }
+            }
+        ]
+    }
+}
+-- Versionado:
+{
+    "Status": "Enabled"
+}
+-- Propiedad de objetos (ACL deshabilitadas):
+{
+    "OwnershipControls": {
+        "Rules": [
+            {
+                "ObjectOwnership": "BucketOwnerEnforced"
+            }
+        ]
+    }
+}
+-- Politica del bucket:
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "DenegarSinTLS",
+            "Effect": "Deny",
+            "Principal": "*",
+            "Action": "s3:*",
+            "Resource": [
+                "arn:aws:s3:::fitlife-eva4-116909126057",
+                "arn:aws:s3:::fitlife-eva4-116909126057/*"
+            ],
+            "Condition": {
+                "Bool": {
+                    "aws:SecureTransport": "false"
+                }
+            }
+        },
+        {
+            "Sid": "DenegarSubidasSinCifrado",
+            "Effect": "Deny",
+            "Principal": "*",
+            "Action": "s3:PutObject",
+            "Resource": "arn:aws:s3:::fitlife-eva4-116909126057/*",
+            "Condition": {
+                "Null": {
+                    "s3:x-amz-server-side-encryption": "false"
+                },
+                "StringNotEquals": {
+                    "s3:x-amz-server-side-encryption": [
+                        "AES256",
+                        "aws:kms"
+                    ]
+                }
+            }
+        }
+    ]
+}
+-- Objetos (muestra):
+2026-12-01 13:04:02      87164 deploy/fitlife-backend.zip
+2026-12-01 13:04:03       6609 deploy/fitlife-frontend.zip
+2026-12-01 13:04:04        982 recursos/reglamento-fitlife.pdf
+2026-12-01 13:09:12      22120 static/admin/css/base.css
+2026-12-01 13:09:11       1058 static/fitlife/app.css
+2026-12-01 13:09:12        948 static/fitlife/app.js
+-- Cifrado de un objeto estatico:
+{
+    "Tipo": "text/css",
+    "Cifrado": "AES256",
+    "Version": "CgdDuBpFCoUZ9AHvZ_RD467dmfBs_0Gv"
+}
+-- Acceso anonimo directo al objeto:
+HTTP 403
+
+######## E06 API Gateway HTTP API - integracion, ruta y throttling ########
+{
+    "Nombre": "fitlife-api",
+    "Tipo": "HTTP",
+    "Endpoint": "https://6xwicled3b.execute-api.us-east-1.amazonaws.com"
+}
+[
+    {
+        "Tipo": "HTTP_PROXY",
+        "Metodo": "ANY",
+        "Destino": "http://54.198.95.189/{proxy}"
+    }
+]
+[
+    "ANY /{proxy+}"
+]
+{
+    "Stage": "$default",
+    "AutoDeploy": true,
+    "Throttling": {
+        "DetailedMetricsEnabled": true,
+        "ThrottlingBurstLimit": 5,
+        "ThrottlingRateLimit": 2.0
+    },
+    "AccessLogs": "arn:aws:logs:us-east-1:116909126057:log-group:/fitlife/apigateway/access"
+}
+
+######## E07 SSM Parameter Store - secretos (solo metadatos, sin valores) ########
+-----------------------------------------------------------------
+|                      DescribeParameters                       |
++---------------+------------------------------+----------------+
+|      KMS      |           Nombre             |     Tipo       |
++---------------+------------------------------+----------------+
+|  alias/aws/ssm|  /fitlife/admin_password     |  SecureString  |
+|  alias/aws/ssm|  /fitlife/db_password        |  SecureString  |
+|  alias/aws/ssm|  /fitlife/demo_password      |  SecureString  |
+|  alias/aws/ssm|  /fitlife/django_secret_key  |  SecureString  |
++---------------+------------------------------+----------------+
+
+######## E08 CloudWatch - alarmas ########
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                                   DescribeAlarms                                                                                   |
++-----------------------------------------------------+----------------------------------+--------------------------------+---------+--------------------+----------+----------------+
+|                       Accion                        |             Alarma               |          Comparacion           | Estado  |      Metrica       | Periodo  |    Umbral      |
++-----------------------------------------------------+----------------------------------+--------------------------------+---------+--------------------+----------+----------------+
+|  arn:aws:sns:us-east-1:116909126057:fitlife-alertas |  fitlife-api-4xx-rate-limit      |  GreaterThanThreshold          |  OK     |  4xx               |  60      |  50.0          |
+|  arn:aws:sns:us-east-1:116909126057:fitlife-alertas |  fitlife-backend-cpu-alta        |  GreaterThanThreshold          |  OK     |  CPUUtilization    |  300     |  70.0          |
+|  arn:aws:sns:us-east-1:116909126057:fitlife-alertas |  fitlife-backend-status-check    |  GreaterThanOrEqualToThreshold |  OK     |  StatusCheckFailed |  60      |  1.0           |
+|  arn:aws:sns:us-east-1:116909126057:fitlife-alertas |  fitlife-rds-almacenamiento-bajo |  LessThanThreshold             |  OK     |  FreeStorageSpace  |  300     |  2000000000.0  |
++-----------------------------------------------------+----------------------------------+--------------------------------+---------+--------------------+----------+----------------+
+-- Dashboards:
+FitLife-EVA4
+-- Metricas disponibles de la EC2 backend:
+CPUCreditBalance CPUCreditUsage CPUSurplusCreditBalance CPUSurplusCreditsCharged CPUUtilization EBSByteBalance% EBSIOBalance% EBSReadBytes EBSReadOps EBSWriteBytes EBSWriteOps ImdsV1Enabled InstanceEBSIOPSExceededCheck InstanceEBSThroughputExceededCheck MetadataNoToken NetworkIn NetworkOut NetworkPacketsIn NetworkPacketsOut StatusCheckFailed StatusCheckFailed_AttachedEBS StatusCheckFailed_Instance StatusCheckFailed_System 
+-- CPUUtilization backend (ultimos 30 min, promedio 5 min):
+---------------------------------------------------------------------------------
+|                              GetMetricStatistics                              |
++---------------------------+-------------------------+-------------------------+
+|           Hora            |           Max           |          Prom           |
++---------------------------+-------------------------+-------------------------+
+|  2026-12-01T13:00:00+00:00|  0.0009479479870942999  |  0.0009479479870942999  |
+|  2026-12-01T13:05:00+00:00|  28.14069513273598      |  17.551080023493704     |
+|  2026-12-01T13:10:00+00:00|  2.602521036352147      |  1.601048485223781      |
++---------------------------+-------------------------+-------------------------+
+-- Solicitudes y 4xx en API Gateway (ultima hora):
+Count: 153.0
+4xx: 20.0
+-- Log groups:
+------------------------------------------------
+|               DescribeLogGroups              |
++--------------------------------+-------------+
+|              Grupo             |  Retencion  |
++--------------------------------+-------------+
+|  /fitlife/apigateway/access    |  7          |
+|  /fitlife/backend/django       |  7          |
+|  /fitlife/backend/nginx-access |  7          |
+|  /fitlife/backend/nginx-error  |  7          |
++--------------------------------+-------------+
+/aws/rds/instance/fitlife-db/postgresql
+-- Ultimos 5 access logs de API Gateway (429 = throttling):
+{"requestId":"HtQW-hISoAMEYhQ=","ip":"181.172.73.77","metodo":"GET","ruta":"/api/salud/","status":"429","latencia":"1","error":"Too Many Requests"}	{"requestId":"HtQZ5gxaoAMEYkw=","ip":"181.172.73.77","metodo":"GET","ruta":"/api/salud/","status":"429","latencia":"1","error":"Too Many Requests"}	{"requestId":"HtQZ5jZqoAMEMCA=","ip":"181.172.73.77","metodo":"GET","ruta":"/api/salud/","status":"429","latencia":"1","error":"Too Many Requests"}
+None
+
+######## E09 SNS ########
+Topic: arn:aws:sns:us-east-1:116909126057:fitlife-alertas
+
+######## E10 Respaldo cada 7 horas - EventBridge + Lambda ########
+{
+    "Regla": "fitlife-respaldo-cada-7h",
+    "Programacion": "rate(7 hours)",
+    "Estado": "ENABLED"
+}
+arn:aws:lambda:us-east-1:116909126057:function:fitlife-respaldo-7h
+{
+    "Funcion": "fitlife-respaldo-7h",
+    "Runtime": "python3.12",
+    "Handler": "respaldo_rds.handler",
+    "Rol": "arn:aws:iam::116909126057:role/LabRole",
+    "Env": {
+        "SNS_TOPIC_ARN": "arn:aws:sns:us-east-1:116909126057:fitlife-alertas",
+        "DB_INSTANCE_ID": "fitlife-db",
+        "RETENER": "8"
+    }
+}
+######## E11 Invocacion manual de la Lambda de respaldo ########
+START RequestId: 1edd3954-9fae-487d-a4b6-c1050b8eb23f Version: $LATEST
+Snapshot fitlife-7h-20261201-1314 iniciado para fitlife-db. Eliminados por retencion: ninguno
+END RequestId: 1edd3954-9fae-487d-a4b6-c1050b8eb23f
+REPORT RequestId: 1edd3954-9fae-487d-a4b6-c1050b8eb23f	Duration: 896.27 ms	Billed Duration: 1431 ms	Memory Size: 128 MB	Max Memory Used: 92 MB	Init Duration: 534.41 ms	
+{"snapshot": "fitlife-7h-20261201-1314", "mensaje": "Snapshot fitlife-7h-20261201-1314 iniciado para fitlife-db. Eliminados por retencion: ninguno"}
+
+######## E09b SNS - suscripción por correo confirmada (01-12-2026) ########
+$ aws sns list-subscriptions-by-topic --topic-arn arn:aws:sns:us-east-1:116909126057:fitlife-alertas --query 'Subscriptions[].[Protocol,SubscriptionArn]' --output text
+email	arn:aws:sns:us-east-1:116909126057:fitlife-alertas:c6eb53d3-9562-4200-8bb7-9526be5433fb
+(Estado: CONFIRMADA. Antes de confirmar el enlace del correo, el ARN aparecía como "PendingConfirmation".)
+
+######## E09c SNS - mensaje de prueba publicado (01-12-2026) ########
+$ aws sns publish --topic-arn arn:aws:sns:us-east-1:116909126057:fitlife-alertas --subject 'FitLife EVA4: prueba de notificacion SNS' --message '...'
+MessageId: 3bddb4c3-466a-5b46-81cc-d74b909836a6
+(El correo llega al correo institucional suscrito; captura del correo recibido: evidencias/capturas/15_sns_correo_recibido.png)

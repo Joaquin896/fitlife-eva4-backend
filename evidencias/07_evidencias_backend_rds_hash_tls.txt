@@ -1,0 +1,84 @@
+
+######## B01 Django: hasher configurado y contraseñas guardadas en RDS (python manage.py demo_hash) ########
+Hasher principal configurado:
+  django.contrib.auth.hashers.Argon2PasswordHasher
+
+Misma contraseña, dos hashes distintos (salt aleatorio):
+  make_password(<clave de ejemplo aleatoria>) -> argon2$argon2id$v=19$m=102400,t=2,p=8$aWxVaURlcE9YdGhlS21wbGNacldXaw$7PnRMcURP5NYo7V63LfOk993lPIpwGS/ZUF4stQXDe4
+  make_password(<clave de ejemplo aleatoria>) -> argon2$argon2id$v=19$m=102400,t=2,p=8$TXpnT05jSm1NdGV2Q2hkOEF5WHdmZA$AVNjNUeNlQc0iTjkuyYDK9/0BjG3pg7Uey3Pw34D6Rc
+
+Contenido real de auth_user.password en la BD:
+  recepcion  [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$RzZ0T3dOUXVsbW9Za3E0MkRKcjlEbg$Yp0Yi6F+Cj8+bZ72BPFQW...
+  ana        [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$TEFlYjZxNVZYYVhqcUxKOVJaWkkwUA$WRS1E7tWUChGtOAU+E5E/...
+  bruno      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Nm4wdkdxUXRDT2V4SUhGTHJDeG10cQ$wGTMj6Ev3l8XB1vrXvIj8...
+  carla      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Q1c3NHh4bkgyM2JvOGNuYlJQQTl2UA$8KyIxudlmMWVfsTuRrrDf...
+  diego      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$dmw5NVRKQWRweUVPc2RWMktEYmJPUQ$vTz4PRF96/F5aVxESoWI7...
+  elena      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Mmc5TzFTTEpRRW93SzBJemtxWjdFNA$p0Yg82E4E9hWDD6ms9d6V...
+  felipe     [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$M1R3RHo4YlNJNm1kWlhjVTJhTTU1RA$jSoL1xqMPczzXOeYxamVQ...
+  admin      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$aW5QSmh2VExNNkdaRFRmOE92cnh4MA$WK7ZkIzTRpmVH7HasqmqB...
+
+8 usuarios: ninguna contraseña en texto plano. Los hashes PBKDF2 antiguos se migran a Argon2 automáticamente en el próximo login.
+
+######## B02 psql directo a RDS con TLS verify-full (certificado CA de RDS) ########
+ ssl |   tls   |         cipher         | bits 
+-----+---------+------------------------+------
+ t   | TLSv1.3 | TLS_AES_256_GCM_SHA384 |  256
+(1 row)
+
+    ip_rds    | current_database | current_user  |                                              version                                              
+--------------+------------------+---------------+---------------------------------------------------------------------------------------------------
+ 172.31.76.36 | fitlife          | fitlife_admin | PostgreSQL 16.13 on x86_64-pc-linux-gnu, compiled by x86_64-pc-linux-gnu-gcc (GCC) 12.4.0, 64-bit
+(1 row)
+
+
+######## B03 Datos persistidos en RDS (tabla gym_plan modificada desde el frontend/API) ########
+ id |   nombre   | precio | duracion_dias | activo 
+----+------------+--------+---------------+--------
+  1 | Estudiante |  19990 |            30 | t
+  2 | Mensual    |  29990 |            30 | t
+  3 | Trimestral |  79990 |            90 | t
+  4 | Anual      | 279990 |           365 | t
+(4 rows)
+
+              tabla               | inserts | updates | deletes 
+----------------------------------+---------+---------+---------
+ auth_user                        |       8 |       9 |       0
+ gym_plan                         |       5 |       2 |       1
+ gym_reserva                      |       0 |       0 |       0
+ token_blacklist_blacklistedtoken |       2 |       0 |       0
+ token_blacklist_outstandingtoken |       3 |       0 |       0
+(5 rows)
+
+
+######## B04 Columna password de auth_user (lo que realmente guarda PostgreSQL) ########
+ username  | algoritmo |                         valor_guardado                          
+-----------+-----------+-----------------------------------------------------------------
+ recepcion | argon2    | argon2$argon2id$v=19$m=102400,t=2,p=8$RzZ0T3dOUXVsbW9Za3E0Mk...
+ ana       | argon2    | argon2$argon2id$v=19$m=102400,t=2,p=8$TEFlYjZxNVZYYVhqcUxKOV...
+ bruno     | argon2    | argon2$argon2id$v=19$m=102400,t=2,p=8$Nm4wdkdxUXRDT2V4SUhGTH...
+ carla     | argon2    | argon2$argon2id$v=19$m=102400,t=2,p=8$Q1c3NHh4bkgyM2JvOGNuYl...
+ diego     | argon2    | argon2$argon2id$v=19$m=102400,t=2,p=8$dmw5NVRKQWRweUVPc2RWMk...
+ elena     | argon2    | argon2$argon2id$v=19$m=102400,t=2,p=8$Mmc5TzFTTEpRRW93SzBJem...
+ felipe    | argon2    | argon2$argon2id$v=19$m=102400,t=2,p=8$M1R3RHo4YlNJNm1kWlhjVT...
+ admin     | argon2    | argon2$argon2id$v=19$m=102400,t=2,p=8$aW5QSmh2VExNNkdaRFRmOE...
+(8 rows)
+
+
+######## B05 Intento de conexion SIN TLS (sslmode=disable) ########
+psql: error: connection to server at "fitlife-db.c1socu64qtv2.us-east-1.rds.amazonaws.com" (172.31.76.36), port 5432 failed: FATAL:  no pg_hba.conf entry for host "172.31.22.183", user "fitlife_admin", database "fitlife", no encryption
+ERROR:  unrecognized configuration parameter "rds.force_ssl"
+
+######## B06 Gestion de credenciales en la EC2 ########
+-rw------- 1 fitlife www-data 665 Dec  1 10:25 /opt/fitlife/.env
+Origen de los secretos: AWS SSM Parameter Store (SecureString). Valores no mostrados.
+variables DB_PASSWORD definidas en .env (permisos 600): 1
+Credenciales AWS: rol IAM de la instancia (sin access keys en disco):
+  "InstanceProfileArn" : "arn:aws:iam::116909126057:instance-profile/LabInstanceProfile",
+IMDSv1 (sin token):
+HTTP 401
+
+######## B07 Servicios ########
+fitlife nginx cloudwatch-agent: active active active
+
+######## B08 Desde fuera de la VPC (CloudShell) hacia RDS:5432 ########
+Conexion rechazada/timeout: RDS no es accesible desde Internet

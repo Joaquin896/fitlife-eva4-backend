@@ -1,0 +1,127 @@
+13:21:48.998 INFO  Scanner configuration file: /opt/sonar-scanner/conf/sonar-scanner.properties
+13:21:49.006 INFO  Project root configuration file: /usr/src/sonar-project.properties
+13:21:49.037 INFO  SonarScanner CLI 8.5.0.16571
+13:21:49.054 INFO  Linux 7.0.0-1018-aws amd64
+13:21:51.399 INFO  Communicating with SonarQube Community Build 26.11.0.134175
+13:21:51.401 INFO  JRE provisioning: os[linux], arch[x86_64]
+13:21:55.011 INFO  Starting SonarScanner Engine...
+13:21:55.012 INFO  Java 21.0.13 Eclipse Adoptium (64-bit)
+13:21:56.707 INFO  Load global settings
+13:21:56.928 INFO  Load global settings (done) | time=222ms
+13:21:56.938 INFO  Server id: 147B411E-AaIxwOIAAKYMxYVhhTdX
+13:21:57.544 INFO  Loading required plugins
+13:21:57.547 INFO  Load plugins index
+13:21:57.632 INFO  Load plugins index (done) | time=75ms
+13:21:57.633 INFO  Load/download plugins
+13:21:58.855 INFO  Load/download plugins (done) | time=1221ms
+13:21:59.889 INFO  Load project settings for component key: 'fitlife-eva4'
+13:22:00.003 INFO  Load project settings for component key: 'fitlife-eva4' (done) | time=113ms
+13:22:00.066 INFO  Process project properties
+13:22:00.174 INFO  Process project properties (done) | time=105ms
+13:22:00.243 INFO  Project key: fitlife-eva4
+13:22:00.244 INFO  Base dir: /usr/src
+13:22:00.244 INFO  Working dir: /tmp/.scannerwork
+13:22:00.379 INFO  Load quality profiles
+13:22:00.889 INFO  Load quality profiles (done) | time=510ms
+13:22:00.979 WARN  SCM provider autodetection failed. Please use "sonar.scm.provider" to define SCM of your project, or disable the SCM Sensor in the project settings.
+13:22:01.042 INFO  Load active rules
+13:22:02.324 INFO  Load active rules (done) | time=1282ms
+13:22:02.346 INFO  Load analysis cache
+13:22:02.401 INFO  Load analysis cache (404) | time=53ms
+13:22:02.908 INFO  Preprocessing files...
+13:22:03.061 INFO  4 languages detected in 31 preprocessed files (done) | time=153ms
+13:22:03.070 INFO  1 file ignored because of inclusion/exclusion patterns
+13:22:03.079 INFO  1 directory skipped because of exclusion patterns (content not counted)
+13:22:03.081 INFO  Loading plugins for detected languages
+13:22:03.090 INFO  Load/download plugins
+13:22:04.644 INFO  Load/download plugins (done) | time=1565ms
+13:22:05.121 INFO  Load project repositories
+13:22:05.305 INFO  Load project repositories (done) | time=184ms
+13:22:05.383 INFO  Indexing files...
+13:22:05.386 INFO  Project configuration:
+13:22:05.387 INFO    Excluded sources: **/migrations/**, **/static/**, staticfiles/**, gym/tests.py
+13:22:05.392 INFO    Included tests: gym/tests.py
+13:22:05.414 INFO  31 files indexed (done) | time=28ms
+13:22:05.417 INFO  Quality profile for css: Sonar way core
+13:22:05.420 INFO  Quality profile for js: Sonar way core
+13:22:05.422 INFO  Quality profile for py: Sonar way core
+13:22:05.425 INFO  Quality profile for web: Sonar way core
+13:22:05.426 INFO  ------------- Run sensors on module FitLife EVA4 Backend
+13:22:05.565 INFO  Load metrics repository
+13:22:05.662 INFO  Load metrics repository (done) | time=91ms
+13:22:07.221 INFO  Reflections took 182 ms to scan 1 urls, producing 30 keys and 313 values
+13:22:07.431 INFO  Sensor IaC YAML File Type Classification Sensor [iac]
+13:22:07.439 INFO  Sensor IaC YAML File Type Classification Sensor [iac] (done) | time=7ms
+13:22:07.443 INFO  Sensor IaC hadolint report Sensor [iac]
+13:22:07.445 INFO  Sensor IaC hadolint report Sensor [iac] (done) | time=1ms
+13:22:07.446 INFO  Sensor Java Config Sensor [iac]
+13:22:07.448 INFO  There are no files to be analyzed for the Java language
+13:22:07.450 INFO  Sensor Java Config Sensor [iac] (done) | time=1ms
+13:22:07.450 INFO  Sensor IaC Docker Sensor [iac]
+13:22:07.453 INFO  There are no files to be analyzed for the Docker language
+13:22:07.454 INFO  Sensor IaC Docker Sensor [iac] (done) | time=10ms
+13:22:07.455 INFO  Sensor Python Sensor [python]
+13:22:08.184 INFO  Starting global symbols computation
+13:22:08.194 INFO  27 source files to be analyzed
+13:22:11.245 INFO  27/27 source files have been analyzed
+13:22:11.248 INFO  Finished step global symbols computation in 3057ms
+13:22:11.417 INFO  Starting rules execution
+13:22:11.430 INFO  27 source files to be analyzed
+13:22:16.755 INFO  27/27 source files have been analyzed
+13:22:16.756 INFO  Finished step rules execution in 5343ms
+13:22:16.759 INFO  The Python analyzer was able to leverage cached data from previous analyses for 0 out of 27 files. These files were not parsed.
+13:22:16.760 INFO  Sensor Python Sensor [python] (done) | time=9306ms
+13:22:16.760 INFO  Sensor Cobertura Sensor for Python coverage [python]
+13:22:16.767 INFO  Sensor Cobertura Sensor for Python coverage [python] (done) | time=6ms
+13:22:16.768 INFO  Sensor PythonXUnitSensor [python]
+13:22:16.770 INFO  Sensor PythonXUnitSensor [python] (done) | time=3ms
+13:22:16.772 INFO  Sensor Python Dependency Sensor [python]
+13:22:16.778 INFO  Sensor Python Dependency Sensor [python] (done) | time=7ms
+13:22:16.779 INFO  Sensor HTML [web]
+13:22:16.954 INFO  Sensor HTML [web] (done) | time=175ms
+13:22:16.956 INFO  Sensor TextAndSecretsSensor [text]
+13:22:16.987 INFO  Available processors: 2
+13:22:16.989 INFO  Using 2 threads for analysis.
+13:22:17.595 INFO  Start fetching files for the text and secrets analysis
+13:22:17.631 INFO  Using Git CLI to retrieve dirty files
+13:22:17.641 WARN  Retrieving only language associated files, make sure to run the analysis inside a git repository to make use of inclusions specified via "sonar.text.inclusions"
+13:22:17.643 INFO  Starting the text and secrets analysis
+13:22:17.649 INFO  31 source files to be analyzed for the text and secrets analysis
+13:22:17.905 INFO  31/31 source files have been analyzed for the text and secrets analysis
+13:22:17.910 INFO  Sensor TextAndSecretsSensor [text] (done) | time=955ms
+13:22:17.916 INFO  ------------- Run sensors on project
+13:22:18.326 INFO  Sensor JavaScript/TypeScript/CSS analysis [javascript]
+13:22:18.820 INFO  Detected os: Linux arch: amd64 alpine: false. Platform: LINUX_X64
+13:22:18.822 INFO  Deploy location /opt/sonar-scanner/.sonar/js/node-runtime, tagetRuntime: /opt/sonar-scanner/.sonar/js/node-runtime/node,  version: /opt/sonar-scanner/.sonar/js/node-runtime/version.txt
+13:22:22.995 INFO  Using embedded Node.js runtime.
+13:22:22.997 INFO  Using Node.js executable: '/opt/sonar-scanner/.sonar/js/node-runtime/node'.
+13:22:26.550 INFO  Memory configuration: OS (7816 MB), Node.js (2240 MB).
+13:22:26.669 INFO  gRPC analyze-project server listening on 127.0.0.1:41541
+13:22:27.149 INFO  Plugin version: [14.3.0.46350]
+13:22:31.395 INFO  Found 0 tsconfig.json file(s): []
+13:22:34.722 INFO  4 source files to be analyzed
+13:22:34.723 INFO  Analyzing 2 file(s) using default options [lib: lib.esnext.d.ts, lib.dom.d.ts]
+13:22:34.724 INFO  4/4 source files have been analyzed
+13:22:34.730 INFO  Hit the cache for 0 out of 3
+13:22:34.734 INFO  Miss the cache for 3 out of 3: ANALYSIS_MODE_INELIGIBLE [3/3]
+13:22:34.737 INFO  Sensor JavaScript/TypeScript/CSS analysis [javascript] (done) | time=16408ms
+13:22:34.737 INFO  Sensor IaC Project Sensor [iac]
+13:22:34.742 INFO  Sensor IaC Project Sensor [iac] (done) | time=5ms
+13:22:34.742 INFO  Sensor Zero Coverage Sensor
+13:22:34.813 INFO  Sensor Zero Coverage Sensor (done) | time=70ms
+13:22:34.814 INFO  ------------- Gather SCA dependencies on project
+13:22:34.829 INFO  Dependency analysis skipped
+13:22:34.833 INFO  SCM Publisher No SCM system was detected. You can use the 'sonar.scm.provider' property to explicitly specify it.
+13:22:34.850 INFO  CPD Executor 11 files had no CPD blocks
+13:22:34.852 INFO  CPD Executor Calculating CPD for 19 files
+13:22:34.877 INFO  CPD Executor CPD calculation finished (done) | time=24ms
+13:22:35.127 INFO  Analysis report generated in 231ms, dir size=606.8 kB
+13:22:35.219 INFO  Analysis report compressed in 91ms, zip size=310.3 kB
+13:22:35.347 INFO  Analysis report uploaded in 127ms
+13:22:35.349 INFO  ANALYSIS SUCCESSFUL, you can find the results at: http://localhost:9000/dashboard?id=fitlife-eva4
+13:22:35.351 INFO  Note that you will be able to access the updated dashboard once the server has processed the submitted analysis report
+13:22:35.351 INFO  More about the report processing at http://localhost:9000/api/ce/task?id=f016ef83-f484-4cf2-b986-3ca92e5e6a5e
+13:22:35.544 INFO  Analysis total time: 40.459 s
+13:22:35.604 INFO  SonarScanner Engine completed successfully
+13:22:35.707 INFO  EXECUTION SUCCESS
+13:22:35.710 INFO  Total time: 46.725s

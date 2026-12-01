@@ -1,0 +1,29 @@
+:root { --verde:#16a34a; --fondo:#f4f6f8; --texto:#1f2937; --borde:#d1d5db; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fondo); color:var(--texto); }
+.top { display:flex; justify-content:space-between; align-items:center; padding:.8rem 1.5rem; background:#111827; color:#fff; }
+.marca { font-weight:800; font-size:1.4rem; } .marca span { color:#4ade80; }
+.usuario { display:flex; gap:.6rem; align-items:center; }
+main { max-width:1050px; margin:1.5rem auto; padding:0 1rem; }
+.tarjeta { background:#fff; border:1px solid var(--borde); border-radius:10px; padding:1.2rem 1.5rem; margin-bottom:1rem; }
+.login { max-width:380px; margin:3rem auto; }
+label { display:block; margin:.6rem 0; font-size:.9rem; }
+input { padding:.45rem .6rem; border:1px solid var(--borde); border-radius:6px; font-size:.95rem; }
+.login input { width:100%; margin-top:.2rem; }
+.btn { background:var(--verde); color:#fff; border:0; border-radius:6px; padding:.5rem .9rem; cursor:pointer; font-weight:600; }
+.btn.sec { background:#6b7280; } .btn.peligro { background:#dc2626; } .btn.mini { padding:.25rem .55rem; font-size:.8rem; }
+.fila { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-bottom:1rem; }
+.check { display:flex; gap:.3rem; align-items:center; margin:0; }
+table { width:100%; border-collapse:collapse; font-size:.92rem; }
+th, td { text-align:left; padding:.45rem .5rem; border-bottom:1px solid #e5e7eb; }
+th { background:#f9fafb; }
+.tabs { display:flex; gap:.3rem; flex-wrap:wrap; margin-bottom:1rem; }
+.tabs button { background:#e5e7eb; border:0; padding:.5rem .9rem; border-radius:6px; cursor:pointer; }
+.tabs button.activo { background:#111827; color:#fff; }
+.chip { background:#4ade80; color:#111827; border-radius:999px; padding:.1rem .55rem; font-size:.75rem; font-weight:700; }
+.oculto { display:none !important; }
+.error { color:#dc2626; } .muted { color:#6b7280; } .small { font-size:.8rem; }
+pre { background:#111827; color:#d1fae5; padding:.8rem; border-radius:8px; overflow:auto; font-size:.85rem; }
+.mensaje { position:fixed; bottom:1rem; right:1rem; background:#111827; color:#fff; padding:.6rem 1rem; border-radius:8px; opacity:0; transition:opacity .3s; }
+.mensaje.visible { opacity:.95; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }

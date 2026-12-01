@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.env
+venv/
+.venv/
+staticfiles/
+*.sqlite3
+.DS_Store
+.idea/
+.vscode/
+infra-state.env
+.scannerwork/
+evidencias/zap/*.tmp
+coverage.xml
+.coverage

@@ -1,0 +1,58 @@
+
+=================== 1. Health-check vía API Gateway (RDS + TLS + S3) ===================
+{"estado":"ok","base_de_datos":"PostgreSQL 16.13 on x86_64-pc-linux-gnu","bd_remota_rds":true,"conexion_tls":true,"almacenamiento_s3":true,"servidor":"ip-172-31-22-183","hora_servidor":"2026-12-01T10:33:41.818761-03:00"}
+
+=================== 2. Sin token -> 401 ===================
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer realm="api"
+{"detail":"Las credenciales de autenticación no se proveyeron."}
+
+=================== 3. Login JWT (recepcion) -> 200 + access/refresh ===================
+access: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...  refresh: eyJhbGciOiJIUzI1NiIsInR5cCI6Ik...
+payload JWT (Base64URL, NO cifrado):
+{
+ "token_type": "access",
+ "exp": 1796132922,
+ "iat": 1796132022,
+ "jti": "ffceceb7ae894caa9ff70ae2def76eb8",
+ "user_id": "1",
+ "username": "recepcion",
+ "rol": "personal"
+}
+
+=================== 4. Credenciales inválidas -> 401 ===================
+HTTP 401
+
+=================== 5. CRUD /api/planes/ con JWT ===================
+POST:
+{"id":6,"nombre":"Plan Evidencia EVA4","descripcion":"","precio":45000,"duracion_dias":60,"activo":true}
+201
+GET /6/:
+{"id":6,"nombre":"Plan Evidencia EVA4","descripcion":"","precio":45000,"duracion_dias":60,"activo":true}  -> HTTP 200
+PUT:
+{"id":6,"nombre":"Plan Evidencia EVA4","descripcion":"","precio":49990,"duracion_dias":60,"activo":true}  -> HTTP 200
+PATCH:
+{"id":6,"nombre":"Plan Evidencia EVA4","descripcion":"","precio":49990,"duracion_dias":60,"activo":false}  -> HTTP 200
+Validación (precio negativo, nombre vacío) -> 400:
+{"nombre":["Este campo no puede estar en blanco."],"precio":["Asegúrese de que este valor es mayor o igual a 0."],"duracion_dias":["Asegúrese de que este valor es mayor o igual a 1."]}  -> HTTP 400
+DELETE:
+HTTP 204
+GET tras borrar:
+{"detail":"No Plan matches the given query."}  -> HTTP 404
+
+=================== 6. Autorización: socio 'ana' intenta crear plan -> 403 ===================
+{"detail":"Usted no tiene permiso para realizar esta acción."}  -> HTTP 403
+ana consulta /api/pagos/ (solo personal):
+{"detail":"Solo personal de recepción o administración."}  -> HTTP 403
+
+=================== 7. Recursos S3 mediante URL prefirmada ===================
+reglamento-fitlife.pdf 982 bytes https://fitlife-eva4-116909126057.s3.amazonaws.com/recursos/reglamento-fitlife.pdf?AWSAccessKeyId=[REDACTADO]...
+Descarga con firma: HTTP 200 application/pdf 982 bytes
+Mismo objeto SIN firma: HTTP 403
+
+=================== 8. Refresh y logout (blacklist) ===================
+refresh -> nuevo access: eyJhbGciOiJIUzI1NiIsInR5cCI6Ik...
+logout -> HTTP 205
+{"detail":"Token está en la blacklist","code":"token_not_valid"}  -> reuso del refresh revocado: HTTP 401
+
+(La prueba de rate limit con concurrencia real está en 09_rate_limit_api_gateway.txt)
