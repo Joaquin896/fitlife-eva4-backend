@@ -24,16 +24,16 @@
 | E12 | SonarQube antes / después / final | `evidencias/sonarqube/*.json`, `capturas/12a–12c_…jpg` | P5 |
 | E13 | OWASP ZAP antes / después (HTML, JSON, MD) | `evidencias/zap/*`, `capturas/13a_…jpg`, `capturas/13b_…jpg` | P5 |
 | E14 | CORS y cabeceras de seguridad | `evidencias/14_cors_y_cabeceras_seguridad.txt` | P4 |
-| E15 | Pruebas automáticas (27) | `gym/tests.py` → `python manage.py test gym` | P1, P4 |
+| E15 | Pruebas automáticas (62) y CI | `gym/tests/`, `accounts/tests/`, `core/tests/` → `pytest` · GitHub Actions | P1, P4 |
 | E15b | Correo de alerta SNS recibido (mensaje de prueba) | `evidencias/capturas/15_sns_correo_recibido.png`, `10_…` §E09b–E09c | P8 |
-| E16 | Uso de IA | `prompts_ia.md` | Uso de IA |
+| E16 | Uso de IA | `docs/uso-de-ia.md` | Uso de IA |
 
 ---
 
 ## 1. Arquitectura
 
 ```
-Navegador ──HTTP──► EC2 fitlife-frontend (Nginx: SPA HTML/JS + CSP/COOP/COEP)
+Navegador ──HTTP──► EC2 fitlife-frontend (Nginx: SPA React + CSP/COOP/COEP)
     │
     └──HTTPS + Authorization: Bearer <JWT>──► API Gateway HTTP API "fitlife-api"
                                               stage $default: rate 2 rps / burst 5 → 429
@@ -57,11 +57,11 @@ Navegador ──HTTP──► EC2 fitlife-frontend (Nginx: SPA HTML/JS + CSP/COO
 | Decisión | Justificación |
 |---|---|
 | Frontend y backend en **EC2 distintas** | Separación de responsabilidades y de superficie de ataque; el frontend no tiene credenciales ni acceso a la BD. |
-| Frontend **SPA HTML/JS sin framework** servido por Nginx | No requiere *build* en la EC2, permite una CSP estricta (`script-src 'self'`) y es fácil de auditar. Consume la API sólo por JSON con `fetch`. |
+| Frontend **SPA React + Vite + Tailwind** servido por Nginx | Se compila una vez y se publica como archivos estáticos; permite una CSP estricta (`script-src 'self'`). La URL de la API se inyecta en tiempo de ejecución (`config.js`). |
 | **RDS** en lugar de PostgreSQL en la EC2 (EVA3) | Respaldos automáticos, PITR, cifrado KMS, parches gestionados y aislamiento de red. |
 | **HTTP API** de API Gateway | Más barata y simple que REST API; soporta throttling por stage/ruta. Ver §5. |
 | **Elastic IP** en ambas EC2 | En AWS Academy la IP pública cambia al reiniciar; la integración de API Gateway y CORS dependen de ella. |
-| Infraestructura con **AWS CLI** (`deploy/aws_infra.sh`) | Reproducible y auditable (equivalente simple a IaC); idempotente. |
+| Infraestructura con **AWS CLI** (`infra/aws/provision.sh`) | Reproducible y auditable (equivalente simple a IaC); idempotente. |
 | Despliegue y mantenimiento con **SSM Run Command** | No se abre el puerto 22: ningún SG tiene SSH. |
 
 ---
@@ -70,20 +70,22 @@ Navegador ──HTTP──► EC2 fitlife-frontend (Nginx: SPA HTML/JS + CSP/COO
 
 - **DRF** configurado según su documentación: `DEFAULT_AUTHENTICATION_CLASSES` (JWT + sesión), `DEFAULT_PERMISSION_CLASSES = IsAuthenticated`, paginación, throttling.
 - **Entidades relacionadas (9):** `Plan` → `Membresia` ← `Socio` (1:1 con `User`), `Pago` → `Membresia`, `Clase` → `Sesion` → `Reserva` ← `Socio`, `RegistroAcceso` → `Socio`, `Instalacion`.
-- **CRUD** con `ModelViewSet` (GET, POST, PUT, PATCH, DELETE) en `/api/planes/`, `/api/socios/`, `/api/membresias/`, `/api/pagos/`, `/api/clases/`, `/api/sesiones/` + acciones (`reservar`, `cancelar`, `congelar`, `descongelar`).
+- **CRUD** con `ModelViewSet` (GET, POST, PUT, PATCH, DELETE) en `/api/v1/planes/`, `/api/v1/socios/`, `/api/v1/membresias/`, `/api/v1/pagos/`, `/api/v1/clases/`, `/api/v1/sesiones/` + acciones (`reservar`, `cancelar`, `congelar`, `descongelar`).
 - **Serializers y validaciones:** validadores de campo (`min_value`, unicidad de usuario, `validate_password`), reutilización de `Model.clean()` (fechas, superposición de membresías, RUT chileno).
 - **Códigos HTTP:** 201 al crear, 200, 204 al borrar, 400 por validación, 401 sin token, 403 sin permiso, 404, 405, 429 por throttling (E08).
-- **Integración frontend:** `frontend/app.js` hace login JWT, CRUD de planes (POST/PUT/DELETE), reservas, lista de socios y recursos S3. Todas las operaciones van **frontend → API Gateway → backend → RDS**.
+- **Documentación de endpoints:** OpenAPI generado con drf-spectacular en `/api/v1/docs/` (Swagger UI) y `/api/v1/redoc/`; ver también `docs/api.md`.
+- **Filtros, búsqueda, orden y paginación** con django-filter (`?activo=true&precio_max=…&ordering=-precio&search=…`).
+- **Integración frontend:** la SPA React (`frontend/src/`) hace login JWT con renovación automática, CRUD de planes (POST/PUT/DELETE), registro de socios, membresías, reservas, validación de QR y recursos S3. Todas las operaciones van **frontend → API Gateway → backend → RDS**.
 - **Persistencia en RDS verificada:** E07 §B03 muestra la tabla `gym_plan` consultada con `psql` directamente en RDS y los contadores `n_tup_ins/upd/del` producidos por las operaciones CRUD (5 inserts, 2 updates, 1 delete en `gym_plan`).
 
-> Demostración en la defensa: iniciar sesión en http://54.86.172.199/ como `recepcion`, crear/editar un plan y mostrar el cambio con `GET /api/planes/` y en `psql` (o en el Admin).
+> Demostración en la defensa: iniciar sesión en http://54.86.172.199/ como `recepcion`, crear/editar un plan y mostrar el cambio con `GET /api/v1/planes/` y en `psql` (o en el Admin).
 
 ---
 
 ## 3. Actividad 2 – SAST y DAST (P5, O1)
 
 ### 3.1 SonarQube (SAST)
-SonarQube Community 26.11 en Docker sobre una EC2 temporal (Docker Desktop local no estaba disponible), `sonar-scanner-cli` sobre `gym/`, `config/`, `frontend/`, `lambda/` (2 607 líneas). Configuración: `sonar-project.properties`.
+SonarQube Community 26.11 en Docker sobre una EC2 temporal (Docker Desktop local no estaba disponible), `sonar-scanner-cli` sobre el backend, el frontend y la Lambda. Configuración: `sonar-project.properties`.
 
 | Análisis | Bugs | Vulnerabilidades | Fiabilidad | Seguridad | Cobertura | Quality Gate |
 |---|---|---|---|---|---|---|
@@ -95,22 +97,22 @@ SonarQube Community 26.11 en Docker sobre una EC2 temporal (Docker Desktop local
 
 | Regla | Severidad | Archivo | Hallazgo | Tratamiento |
 |---|---|---|---|---|
-| python:S6437 | **Blocker** | `demo_hash.py:28` | Contraseña escrita en el código | **Corregido**: la clave de ejemplo se genera con `secrets.token_urlsafe()` |
-| python:S2077 | Major | `demo_hash.py:37` | SQL construido concatenando texto | **Corregido**: consultas constantes y parametrizadas (`%s`) |
+| python:S6437 | **Blocker** | `demo_hash.py` | Contraseña escrita en el código | **Corregido**: la clave de ejemplo se genera con `secrets.token_urlsafe()` |
+| python:S2077 | Major | `demo_hash.py` | SQL construido concatenando texto | **Corregido**: consultas constantes y parametrizadas (`%s`) |
 | python:S3752 | Minor ×2 | `views.py:49, 179` | Vistas que aceptan cualquier método HTTP | **Corregido**: `@require_GET` |
 | javascript:S9383 | Major ×2 | `app.js:187, 191` | Promesas sin manejar | **Corregido**: `await` dentro de `try/catch` |
 | Web:InputWithoutLabelCheck | Major ×4 | `index.html` | Inputs sin `<label>` (accesibilidad) | **Corregido**: labels asociados |
 | python:S2068 | Major | `serializers.py:78` | "password" detectado como credencial | **Falso positivo justificado** en SonarQube: es la clave del mensaje de error de validación; la contraseña llega en el request y se guarda con Argon2 |
 
-Además se generó `coverage.xml` con `coverage.py` (27 pruebas) para que la *Quality Gate* evaluara cobertura.
+Además se generó `coverage.xml` con `coverage.py` para que la *Quality Gate* evaluara cobertura.
 
 ### 3.2 OWASP ZAP (DAST)
-`zap-baseline.py` (escaneo **pasivo**, entorno propio y autorizado) contra el frontend (`http://54.86.172.199/`) y la API (`https://6xwicled3b.execute-api…/api/`).
+`zap-baseline.py` (escaneo **pasivo**, entorno propio y autorizado) contra el frontend (`http://54.86.172.199/`) y la API (`https://6xwicled3b.execute-api…/api/v1/`).
 
 | Alerta ZAP | Riesgo | Antes | Después | Acción |
 |---|---|---|---|---|
 | CSP: Failure to Define Directive with No Fallback (10055) – frontend | Medio | ✗ | ✓ | `object-src 'none'; base-uri 'self'; form-action 'self'` |
-| CSP Header Not Set (10038) – API | Medio | ✗ | ✓ | Middleware `gym/middleware.py` (CSP `default-src 'none'` en JSON) |
+| CSP Header Not Set (10038) – API | Medio | ✗ | ✓ | `core/middleware.py` (CSP `default-src 'none'` en JSON) |
 | Multiple X-Frame-Options (10020) – API | Medio | ✗ | ✓ | Se quitó el duplicado de Nginx (lo pone Django) |
 | Strict-Transport-Security Not Set (10035) – API | Bajo | ✗ | ✓ | HSTS `max-age=31536000` |
 | Cookie Without Secure Flag (10011) – API | Bajo | ✗ | ✓ | `SESSION_COOKIE_SECURE`/`CSRF_COOKIE_SECURE=True` |
@@ -129,9 +131,9 @@ Además se generó `coverage.xml` con `coverage.py` (27 pruebas) para que la *Qu
 | Qué analiza | Código fuente (caja blanca) | Aplicación desplegada vía HTTP (caja negra) |
 | Encontró en FitLife | Secreto en código, SQL concatenado, métodos HTTP abiertos, promesas sin manejar, accesibilidad | Cabeceras faltantes/duplicadas, cookies sin `Secure`, contraseña en URL, CSP débil |
 | No pudo ver | Cabeceras de Nginx/API Gateway, configuración AWS | La línea de código responsable; rutas que exigen JWT (401) |
-| Limitación observada | La edición Community **no** analiza inyección (SQLi/XSS) por flujo de datos (aviso en el panel) | El escaneo pasivo no ataca; el spider recibió 401 en `/api/` y 429 por el throttling |
+| Limitación observada | La edición Community **no** analiza inyección (SQLi/XSS) por flujo de datos (aviso en el panel) | El escaneo pasivo no ataca; el spider recibió 401 en `/api/v1/` y 429 por el throttling |
 
-Ambas son complementarias; ninguna reemplaza a las 27 pruebas automáticas ni a la revisión manual.
+Ambas son complementarias; ninguna reemplaza a las 62 pruebas automáticas ni a la revisión manual.
 
 ---
 
@@ -150,10 +152,10 @@ Ambas son complementarias; ninguna reemplaza a las 27 pruebas automáticas ni a 
 - **Throttling:** `ThrottlingRateLimit = 2`, `ThrottlingBurstLimit = 5` (captura E06 y CLI E10 §E06).
 - **Comprobación (E09):** 30 solicitudes simultáneas → respuestas **HTTP 429 `{"message":"Too Many Requests"}`** generadas por API Gateway (sin llegar a la EC2); las mismas 30 directo a la EC2 → 30 × 200. Los *access logs* registran los 429 (E10 §E08). Como indica la pauta, el límite es un objetivo de *token bucket*: el número exacto de rechazos varía entre ejecuciones (p. ej. 2, 5 o 7 de 30).
 - **Defensa en profundidad:** DRF limita anónimos (60/min), usuarios (600/min) y login (10/min por IP).
-- **Autenticación JWT:** `POST /api/token/` → access (15 min) + refresh (8 h, rotación, *blacklist* en logout). Sin token → 401 con `WWW-Authenticate: Bearer`.
+- **Autenticación JWT:** `POST /api/v1/auth/token/` → access (15 min) + refresh (8 h, rotación, *blacklist* en logout). Sin token → 401 con `WWW-Authenticate: Bearer`.
 - **Autorización:** un socio con JWT válido recibe 403 al crear planes o ver pagos (E08 §6).
 - **CORS:** sólo `http://54.86.172.199` (E14).
-- **Shield / WAF:** Shield Standard protege automáticamente API Gateway frente a DDoS de capa 3/4; WAF (capa 7) no se asocia a HTTP API, por eso no se desplegó (ver `prompts_ia.md` R2).
+- **Shield / WAF:** Shield Standard protege automáticamente API Gateway frente a DDoS de capa 3/4; WAF (capa 7) no se asocia a HTTP API, por eso no se desplegó (ver `docs/uso-de-ia.md` R2).
 
 ---
 
@@ -162,7 +164,7 @@ Ambas son complementarias; ninguna reemplaza a las 27 pruebas automáticas ni a 
 | Requisito | Implementación | Evidencia |
 |---|---|---|
 | Separación de la BD | `fitlife-db` (db.t3.micro, PostgreSQL 16.13), `PubliclyAccessible=false` | E03; E07 §B08: desde fuera de la VPC el puerto 5432 no responde |
-| Conectividad backend → RDS | Django con `DB_HOST` = endpoint RDS; `/api/salud/` → `"bd_remota_rds": true` | E08 §1, E07 §B02 |
+| Conectividad backend → RDS | `DATABASE_URL` apunta al endpoint RDS; `/api/v1/salud/` → `"rds": true, "tls": true` | E08 §1, E07 §B02 |
 | Security Group 5432 | `fitlife-rds-sg`: TCP 5432 **sólo** desde `fitlife-backend-sg` | E02 |
 | Cifrado en reposo | `StorageEncrypted=true`, KMS `aws/rds`, creado cifrado desde el inicio; snapshots también cifrados | E03, E04 |
 | TLS en tránsito | `sslmode=verify-full` + CA `global-bundle.pem`; TLS 1.3 `TLS_AES_256_GCM_SHA384`; conexión sin TLS **rechazada** por RDS | E07 §B02, §B05 |
@@ -177,7 +179,7 @@ Ambas son complementarias; ninguna reemplaza a las 27 pruebas automáticas ni a 
 | Bucket de recursos | `fitlife-eva4-116909126057`: `static/` (CSS, JS, fuentes, imágenes del admin/DRF vía `collectstatic` + `django-storages`), `recursos/reglamento-fitlife.pdf` | E10 §E05 |
 | Cifrado en reposo | SSE-S3 (AES-256) por defecto + Bucket Key; los objetos muestran `ServerSideEncryption: AES256` | E10 §E05 |
 | Permisos | Block Public Access (4 opciones), ACL deshabilitadas, política que niega acceso sin TLS y subidas con cifrado distinto; acceso del backend por rol IAM | E10 §E05 |
-| URL prefirmadas | `GET /api/recursos/` entrega URLs SigV4 de 5 min; con firma → 200 `application/pdf`; sin firma → **403** | E08 §7 |
+| URL prefirmadas | `GET /api/v1/recursos/` entrega URLs SigV4 de 5 min; con firma → 200 `application/pdf`; sin firma → **403** | E08 §7 |
 | Versionado | Activado (`VersionId` en cada objeto) | E10 §E05 |
 
 Los archivos "públicos" (CSS/JS) no se publican: se distribuyen con URL prefirmadas generadas por Django (mecanismo controlado). Diferencia cifrado / control de acceso / versionado: `docs/marco_teorico.md` §D.
