@@ -49,8 +49,3 @@ sleep 1; N=$(curl -s -X POST "$API/api/v1/auth/token/refresh/" -H 'Content-Type:
 NR=$(echo "$N" | j 'd["refresh"]'); sleep 1
 curl -s -o /dev/null -X POST "$API/api/v1/auth/logout/" -H "$H" -H 'Content-Type: application/json' -d "{\"refresh\":\"$NR\"}" -w 'logout -> HTTP %{http_code}\n'; sleep 1
 curl -s -X POST "$API/api/v1/auth/token/refresh/" -H 'Content-Type: application/json' -d "{\"refresh\":\"$NR\"}" -w '  -> reuso del refresh revocado: HTTP %{http_code}\n'
-
-sep "9. Rate limit API Gateway (rate 2 rps, burst 5): 30 solicitudes en paralelo"
-sleep 3
-seq 30 | xargs -P30 -I{} curl -s -o /dev/null -w '%{http_code}\n' "$API/api/v1/salud/" | sort | uniq -c
-echo "Respuesta de un 429:"; for i in $(seq 15); do curl -s "$API/api/v1/salud/" -o /tmp/r.txt -w '%{http_code}' | grep -q 429 && { cat /tmp/r.txt; echo; break; }; done

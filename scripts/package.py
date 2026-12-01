@@ -40,6 +40,7 @@ def main() -> int:
         for item in origen.infolist():
             if item.filename.startswith(("evidencias/", "docs/")):
                 continue
+            item.external_attr = (0o755 if item.filename.endswith(".sh") else 0o644) << 16
             destino.writestr(item, origen.read(item))
         for archivo in dist.rglob("*"):
             if archivo.is_file():

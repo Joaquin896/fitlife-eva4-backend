@@ -10,6 +10,7 @@ TOKEN=$(curl -s $A -X POST "localhost:9000/api/user_tokens/generate?name=scan-$E
 
 rm -rf "/srv/src-$ETIQUETA" && mkdir -p "/srv/src-$ETIQUETA"
 aws s3 cp "$ZIP" "/tmp/src-$ETIQUETA.zip" --only-show-errors && unzip -oq "/tmp/src-$ETIQUETA.zip" -d "/srv/src-$ETIQUETA"
+chmod -R a+rX "/srv/src-$ETIQUETA"  # el contenedor del scanner no corre como root
 ANTES=$(curl -s $A "localhost:9000/api/project_analyses/search?project=fitlife-eva4&ps=1" | jq -r '.analyses[0].key // ""')
 docker run --rm --network host -e SONAR_HOST_URL=http://localhost:9000 -e SONAR_TOKEN="$TOKEN" \
   -v "/srv/src-$ETIQUETA:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.projectVersion="$ETIQUETA" \

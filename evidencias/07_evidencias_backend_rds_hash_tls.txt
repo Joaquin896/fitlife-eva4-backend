@@ -1,23 +1,23 @@
 
 ######## B01 Django: hasher configurado y contraseñas guardadas en RDS (python manage.py demo_hash) ########
-Hasher principal configurado:
+Hasher principal:
   django.contrib.auth.hashers.Argon2PasswordHasher
 
-Misma contraseña, dos hashes distintos (salt aleatorio):
-  make_password(<clave de ejemplo aleatoria>) -> argon2$argon2id$v=19$m=102400,t=2,p=8$aWxVaURlcE9YdGhlS21wbGNacldXaw$7PnRMcURP5NYo7V63LfOk993lPIpwGS/ZUF4stQXDe4
-  make_password(<clave de ejemplo aleatoria>) -> argon2$argon2id$v=19$m=102400,t=2,p=8$TXpnT05jSm1NdGV2Q2hkOEF5WHdmZA$AVNjNUeNlQc0iTjkuyYDK9/0BjG3pg7Uey3Pw34D6Rc
+Misma contraseña, hashes distintos (salt aleatorio):
+  argon2$argon2id$v=19$m=102400,t=2,p=8$cXdjR0hyQ3o3YjNkOHZxbzgwb05tUQ$fh/ZEi9THk6TWCj4p+Fvxr+PeToe9n19n6cgr9nUjWQ
+  argon2$argon2id$v=19$m=102400,t=2,p=8$VU5BUDhGRHQ1NGlrNkdzMktlQlRrZQ$xL2Wl3hkVV+IWQS0okjnVAoTWliKbxIBfbH1HDbXtus
 
-Contenido real de auth_user.password en la BD:
-  recepcion  [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$RzZ0T3dOUXVsbW9Za3E0MkRKcjlEbg$Yp0Yi6F+Cj8+bZ72BPFQW...
-  ana        [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$TEFlYjZxNVZYYVhqcUxKOVJaWkkwUA$WRS1E7tWUChGtOAU+E5E/...
-  bruno      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Nm4wdkdxUXRDT2V4SUhGTHJDeG10cQ$wGTMj6Ev3l8XB1vrXvIj8...
-  carla      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Q1c3NHh4bkgyM2JvOGNuYlJQQTl2UA$8KyIxudlmMWVfsTuRrrDf...
-  diego      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$dmw5NVRKQWRweUVPc2RWMktEYmJPUQ$vTz4PRF96/F5aVxESoWI7...
-  elena      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Mmc5TzFTTEpRRW93SzBJemtxWjdFNA$p0Yg82E4E9hWDD6ms9d6V...
-  felipe     [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$M1R3RHo4YlNJNm1kWlhjVTJhTTU1RA$jSoL1xqMPczzXOeYxamVQ...
-  admin      [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$aW5QSmh2VExNNkdaRFRmOE92cnh4MA$WK7ZkIzTRpmVH7HasqmqB...
+Valor almacenado en auth_user.password:
+  recepcion    [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$RzZ0T3dOUXVsbW9Za3E0MkRKcjlEbg$Yp0Yi6F+Cj8+bZ72BPFQW...
+  ana          [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$TEFlYjZxNVZYYVhqcUxKOVJaWkkwUA$WRS1E7tWUChGtOAU+E5E/...
+  bruno        [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Nm4wdkdxUXRDT2V4SUhGTHJDeG10cQ$wGTMj6Ev3l8XB1vrXvIj8...
+  carla        [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Q1c3NHh4bkgyM2JvOGNuYlJQQTl2UA$8KyIxudlmMWVfsTuRrrDf...
+  diego        [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$dmw5NVRKQWRweUVPc2RWMktEYmJPUQ$vTz4PRF96/F5aVxESoWI7...
+  elena        [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$Mmc5TzFTTEpRRW93SzBJemtxWjdFNA$p0Yg82E4E9hWDD6ms9d6V...
+  felipe       [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$M1R3RHo4YlNJNm1kWlhjVTJhTTU1RA$jSoL1xqMPczzXOeYxamVQ...
+  admin        [argon2] argon2$argon2id$v=19$m=102400,t=2,p=8$aW5QSmh2VExNNkdaRFRmOE92cnh4MA$WK7ZkIzTRpmVH7HasqmqB...
 
-8 usuarios: ninguna contraseña en texto plano. Los hashes PBKDF2 antiguos se migran a Argon2 automáticamente en el próximo login.
+8 usuarios; ninguna contraseña en texto plano.
 
 ######## B02 psql directo a RDS con TLS verify-full (certificado CA de RDS) ########
  ssl |   tls   |         cipher         | bits 
@@ -42,11 +42,11 @@ Contenido real de auth_user.password en la BD:
 
               tabla               | inserts | updates | deletes 
 ----------------------------------+---------+---------+---------
- auth_user                        |       8 |       9 |       0
- gym_plan                         |       5 |       2 |       1
+ auth_user                        |       8 |      14 |       0
+ gym_plan                         |       7 |       6 |       3
  gym_reserva                      |       0 |       0 |       0
- token_blacklist_blacklistedtoken |       2 |       0 |       0
- token_blacklist_outstandingtoken |       3 |       0 |       0
+ token_blacklist_blacklistedtoken |       6 |       0 |       0
+ token_blacklist_outstandingtoken |      10 |       0 |       0
 (5 rows)
 
 
@@ -69,9 +69,9 @@ psql: error: connection to server at "fitlife-db.c1socu64qtv2.us-east-1.rds.amaz
 ERROR:  unrecognized configuration parameter "rds.force_ssl"
 
 ######## B06 Gestion de credenciales en la EC2 ########
--rw------- 1 fitlife www-data 665 Dec  1 10:25 /opt/fitlife/.env
+-rw------- 1 fitlife www-data 613 Dec  1 12:43 /opt/fitlife/.env
 Origen de los secretos: AWS SSM Parameter Store (SecureString). Valores no mostrados.
-variables DB_PASSWORD definidas en .env (permisos 600): 1
+La cadena DATABASE_URL vive sólo en /opt/fitlife/.env (permisos 600, dueño fitlife).
 Credenciales AWS: rol IAM de la instancia (sin access keys en disco):
   "InstanceProfileArn" : "arn:aws:iam::116909126057:instance-profile/LabInstanceProfile",
 IMDSv1 (sin token):
@@ -79,6 +79,3 @@ HTTP 401
 
 ######## B07 Servicios ########
 fitlife nginx cloudwatch-agent: active active active
-
-######## B08 Desde fuera de la VPC (CloudShell) hacia RDS:5432 ########
-Conexion rechazada/timeout: RDS no es accesible desde Internet

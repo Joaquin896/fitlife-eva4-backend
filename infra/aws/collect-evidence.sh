@@ -34,7 +34,7 @@ echo "-- Acceso anonimo directo al objeto:"; curl -s -o /dev/null -w "HTTP %{htt
 
 t "E06 API Gateway HTTP API - integracion, ruta y throttling"
 aws apigatewayv2 get-api --api-id "$API_ID" --query '{Nombre:Name,Tipo:ProtocolType,Endpoint:ApiEndpoint}' --output json
-aws apigatewayv2 get-integrations --api-id "$API_ID" --query 'Items[].{Tipo:IntegrationType,Metodo:IntegrationMethod,Destino:IntegrationUri}' --output json
+aws apigatewayv2 get-integrations --api-id "$API_ID" --query 'Items[].{Tipo:IntegrationType,Metodo:IntegrationMethod,Destino:IntegrationUri,Parametros:RequestParameters}' --output json
 aws apigatewayv2 get-routes --api-id "$API_ID" --query 'Items[].RouteKey' --output json
 aws apigatewayv2 get-stage --api-id "$API_ID" --stage-name '$default' --query '{Stage:StageName,AutoDeploy:AutoDeploy,Throttling:DefaultRouteSettings,AccessLogs:AccessLogSettings.DestinationArn}' --output json
 
