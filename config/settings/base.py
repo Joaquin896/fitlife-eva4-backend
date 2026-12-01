@@ -166,7 +166,6 @@ REST_FRAMEWORK = {
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "core.exceptions.api_exception_handler",
-    "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%S%z",
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
 

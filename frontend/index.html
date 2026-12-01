@@ -1,93 +1,15 @@
 <!doctype html>
 <html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FitLife · Frontend</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<header class="top">
-  <div class="marca">Fit<span>Life</span></div>
-  <div id="usuario" class="usuario oculto">
-    <span id="usuario-nombre"></span> <span id="usuario-rol" class="chip"></span>
-    <button id="btn-salir" class="btn sec">Salir</button>
-  </div>
-</header>
-
-<main>
-  <!-- LOGIN -->
-  <section id="vista-login" class="tarjeta login">
-    <h1>Iniciar sesión</h1>
-    <p class="muted">Autenticación con JWT contra la API (vía Amazon API Gateway).</p>
-    <form id="form-login" method="post" action="#">
-      <label>Usuario <input name="username" autocomplete="username" required></label>
-      <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
-      <button class="btn" type="submit">Ingresar</button>
-    </form>
-    <p id="login-error" class="error"></p>
-    <p class="muted small">API: <code id="api-base"></code></p>
-  </section>
-
-  <!-- APP -->
-  <section id="vista-app" class="oculto">
-    <nav class="tabs">
-      <button data-tab="planes" class="activo">Planes (CRUD)</button>
-      <button data-tab="clases">Clases y reservas</button>
-      <button data-tab="socios" data-personal>Socios</button>
-      <button data-tab="recursos">Recursos S3</button>
-      <button data-tab="estado">Estado / Rate limit</button>
-    </nav>
-
-    <div id="tab-planes" class="tab tarjeta">
-      <h2>Planes de membresía</h2>
-      <form id="form-plan" class="fila" method="post" action="#" data-personal>
-        <input type="hidden" name="id">
-        <label class="sr" for="plan-nombre">Nombre</label><input id="plan-nombre" name="nombre" placeholder="Nombre" required maxlength="60">
-        <label class="sr" for="plan-precio">Precio</label><input id="plan-precio" name="precio" type="number" placeholder="Precio CLP" min="0" required>
-        <label class="sr" for="plan-dias">Días</label><input id="plan-dias" name="duracion_dias" type="number" placeholder="Días" min="1" required>
-        <label class="check"><input name="activo" type="checkbox" checked> Activo</label>
-        <button class="btn" type="submit" id="btn-plan">Crear</button>
-        <button class="btn sec" type="button" id="btn-plan-cancelar">Limpiar</button>
-      </form>
-      <table><thead><tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Días</th><th>Activo</th><th></th></tr></thead>
-        <tbody id="tabla-planes"></tbody></table>
-    </div>
-
-    <div id="tab-clases" class="tab tarjeta oculto">
-      <h2>Próximas sesiones</h2>
-      <table><thead><tr><th>Clase</th><th>Inicio</th><th>Cupo</th><th></th></tr></thead>
-        <tbody id="tabla-sesiones"></tbody></table>
-      <h2>Mis reservas</h2>
-      <table><thead><tr><th>ID</th><th>Sesión</th><th>Estado</th><th></th></tr></thead>
-        <tbody id="tabla-reservas"></tbody></table>
-    </div>
-
-    <div id="tab-socios" class="tab tarjeta oculto">
-      <h2>Socios</h2>
-      <table><thead><tr><th>ID</th><th>Usuario</th><th>Nombre</th><th>RUT</th><th>Membresía</th></tr></thead>
-        <tbody id="tabla-socios"></tbody></table>
-    </div>
-
-    <div id="tab-recursos" class="tab tarjeta oculto">
-      <h2>Recursos en Amazon S3</h2>
-      <p class="muted">El bucket es privado (Block Public Access). La API entrega URLs prefirmadas válidas por 5 minutos.</p>
-      <ul id="lista-recursos"></ul>
-    </div>
-
-    <div id="tab-estado" class="tab tarjeta oculto">
-      <h2>Estado del backend</h2>
-      <pre id="salud"></pre>
-      <h2>Prueba de rate limit (API Gateway)</h2>
-      <p class="muted">Envía N solicitudes simultáneas a <code>/api/salud/</code> y cuenta respuestas 200 y 429 (Too Many Requests).</p>
-      <div class="fila"><label for="n-solicitudes">Solicitudes</label><input id="n-solicitudes" type="number" value="20" min="1" max="100">
-        <button class="btn" id="btn-rafaga">Enviar ráfaga</button></div>
-      <pre id="resultado-rafaga"></pre>
-    </div>
-  </section>
-  <p id="mensaje" class="mensaje"></p>
-</main>
-<script src="config.js"></script>
-<script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="FitLife · gestión de socios, membresías, clases y control de acceso" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>FitLife</title>
+    <script src="/config.js"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

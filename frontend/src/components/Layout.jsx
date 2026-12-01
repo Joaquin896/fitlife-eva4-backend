@@ -1,0 +1,125 @@
+import {
+  Activity,
+  CalendarDays,
+  CreditCard,
+  FileText,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ScanLine,
+  ServerCog,
+  Ticket,
+  Users,
+  X,
+} from "lucide-react";
+import { useState } from "react";
+import { NavLink, Outlet } from "react-router-dom";
+
+import { useAuth } from "../auth/AuthContext";
+import { Badge } from "./ui";
+
+const NAV = [
+  { to: "/", label: "Panel", icon: LayoutDashboard, end: true },
+  { to: "/planes", label: "Planes", icon: CreditCard },
+  { to: "/socios", label: "Socios", icon: Users, personal: true },
+  { to: "/membresias", label: "Membresías", icon: Ticket },
+  { to: "/clases", label: "Clases y reservas", icon: CalendarDays },
+  { to: "/accesos", label: "Control de acceso", icon: ScanLine, personal: true },
+  { to: "/recursos", label: "Documentos", icon: FileText },
+  { to: "/sistema", label: "Estado del sistema", icon: ServerCog },
+];
+
+function Sidebar({ onNavigate }) {
+  const { esPersonal } = useAuth();
+  return (
+    <nav className="flex h-full flex-col gap-1 px-3 py-4">
+      {NAV.filter((i) => !i.personal || esPersonal).map(({ to, label, icon: Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+              isActive ? "bg-emerald-50 text-emerald-700" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`
+          }
+        >
+          <Icon className="size-4" />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+        <Activity className="size-4.5" />
+      </div>
+      <span className="text-base font-semibold tracking-tight">
+        Fit<span className="text-emerald-600">Life</span>
+      </span>
+    </div>
+  );
+}
+
+export default function Layout() {
+  const { user, logout, esPersonal } = useAuth();
+  const [abierto, setAbierto] = useState(false);
+
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
+      <aside className="hidden border-r border-slate-200 bg-white lg:block">
+        <div className="flex h-16 items-center border-b border-slate-200 px-6">
+          <Brand />
+        </div>
+        <Sidebar />
+      </aside>
+
+      {abierto && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setAbierto(false)} />
+          <aside className="relative h-full w-64 bg-white shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
+              <Brand />
+              <button onClick={() => setAbierto(false)} aria-label="Cerrar menú">
+                <X className="size-5 text-slate-500" />
+              </button>
+            </div>
+            <Sidebar onNavigate={() => setAbierto(false)} />
+          </aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-8">
+          <button className="lg:hidden" onClick={() => setAbierto(true)} aria-label="Abrir menú">
+            <Menu className="size-5 text-slate-600" />
+          </button>
+          <div className="hidden lg:block" />
+          <div className="flex items-center gap-4">
+            <div className="text-right">
+              <p className="text-sm font-medium text-slate-900">{user?.nombre}</p>
+              <div className="flex justify-end">
+                <Badge tone={esPersonal ? "violet" : "green"}>{esPersonal ? "Recepción" : "Socio"}</Badge>
+              </div>
+            </div>
+            <button
+              onClick={logout}
+              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+              title="Cerrar sesión"
+            >
+              <LogOut className="size-5" />
+            </button>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
