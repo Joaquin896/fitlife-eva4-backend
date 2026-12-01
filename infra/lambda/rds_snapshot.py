@@ -9,8 +9,9 @@ antiguos que la retencion y notifica el resultado por Amazon SNS.
 
 Variables de entorno: DB_INSTANCE_ID, SNS_TOPIC_ARN, RETENER (por defecto 8)
 """
+
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import boto3
 
@@ -23,7 +24,7 @@ def handler(event, context):
     db = os.environ["DB_INSTANCE_ID"]
     topic = os.environ.get("SNS_TOPIC_ARN")
     retener = int(os.environ.get("RETENER", "8"))
-    snap_id = f"{PREFIJO}{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M')}"
+    snap_id = f"{PREFIJO}{datetime.now(UTC).strftime('%Y%m%d-%H%M')}"
     error = None
     try:
         rds.create_db_snapshot(
@@ -32,7 +33,8 @@ def handler(event, context):
             Tags=[{"Key": "creado-por", "Value": "lambda-respaldo-7h"}],
         )
         propios = [
-            s for s in rds.describe_db_snapshots(DBInstanceIdentifier=db, SnapshotType="manual")["DBSnapshots"]
+            s
+            for s in rds.describe_db_snapshots(DBInstanceIdentifier=db, SnapshotType="manual")["DBSnapshots"]
             if s["DBSnapshotIdentifier"].startswith(PREFIJO) and s.get("SnapshotCreateTime")
         ]
         propios.sort(key=lambda s: s["SnapshotCreateTime"], reverse=True)

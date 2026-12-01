@@ -1,11 +1,11 @@
 #!/bin/bash
 # =============================================================================
-# FitLife EVA4 - Creacion de la infraestructura AWS (AWS CloudShell / AWS CLI)
+# FitLife - Aprovisiona la infraestructura en AWS con la AWS CLI.
 #
-# Se ejecuta en AWS CloudShell (us-east-1) dentro de AWS Academy Learner Lab,
-# desde la carpeta donde se subio fitlife-eva4.zip:
+# Se ejecuta en AWS CloudShell (us-east-1) desde la raíz del paquete generado por
+# scripts/package.sh (incluye frontend/dist ya compilado):
 #
-#   unzip -o fitlife-eva4.zip -d fitlife && cd fitlife && bash deploy/aws_infra.sh
+#   unzip -o fitlife-release.zip -d fitlife && cd fitlife && bash infra/aws/provision.sh
 #
 # Es idempotente en lo posible (reutiliza recursos existentes por nombre).
 # Arquitectura:
@@ -79,11 +79,12 @@ save BUCKET "$BUCKET"
 
 log "Empaquetando codigo y subiendo a S3"
 rm -f /tmp/fitlife-backend.zip /tmp/fitlife-frontend.zip
-zip -qr /tmp/fitlife-backend.zip . -x 'frontend/*' 'infra-state.env' '*.pyc' '__pycache__/*' '.env' 'evidencias/*' 'informe/*'
-(cd frontend && zip -qr /tmp/fitlife-frontend.zip .)
+[ -f frontend/dist/index.html ] || { echo "Falta frontend/dist: ejecute scripts/package.sh"; exit 1; }
+zip -qr /tmp/fitlife-backend.zip . -x 'frontend/*' '.git/*' 'evidencias/*' 'docs/*' 'infra-state.env' '*.pyc' '*/__pycache__/*' '.env' '*.sqlite3'
+(cd frontend/dist && zip -qr /tmp/fitlife-frontend.zip .)
 aws s3 cp /tmp/fitlife-backend.zip "s3://$BUCKET/deploy/fitlife-backend.zip"
 aws s3 cp /tmp/fitlife-frontend.zip "s3://$BUCKET/deploy/fitlife-frontend.zip"
-aws s3 cp recursos/ "s3://$BUCKET/recursos/" --recursive
+aws s3 cp infra/s3/recursos/ "s3://$BUCKET/recursos/" --recursive
 
 # --- 3. Secretos en Parameter Store ---------------------------------------------
 log "Parametros SecureString en SSM"
@@ -135,15 +136,24 @@ save IP_BACK "$IP_BACK"; save IP_FRONT "$IP_FRONT"
 log "API Gateway (HTTP API)"
 API_ID=$(aws apigatewayv2 get-apis --query "Items[?Name=='fitlife-api'].ApiId | [0]" --output text)
 if [ "$API_ID" = "None" ] || [ -z "$API_ID" ]; then
-  API_ID=$(aws apigatewayv2 create-api --name fitlife-api --protocol-type HTTP     --description "FitLife EVA4 - proxy a Django REST Framework" --query ApiId --output text)
+  API_ID=$(aws apigatewayv2 create-api --name fitlife-api --protocol-type HTTP \
+    --description "FitLife EVA4 - proxy a Django REST Framework" --query ApiId --output text)
 fi
 INT_ID=$(aws apigatewayv2 get-integrations --api-id "$API_ID" --query 'Items[0].IntegrationId' --output text)
 if [ "$INT_ID" = "None" ] || [ -z "$INT_ID" ]; then
-  INT_ID=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type HTTP_PROXY     --integration-method ANY --integration-uri "http://${IP_BACK}/{proxy}"     --payload-format-version 1.0 --timeout-in-millis 29000 --query IntegrationId --output text)
+  INT_ID=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type HTTP_PROXY \
+    --integration-method ANY --integration-uri "http://${IP_BACK}/{proxy}" \
+    --payload-format-version 1.0 --timeout-in-millis 29000 --query IntegrationId --output text)
 else
-  aws apigatewayv2 update-integration --api-id "$API_ID" --integration-id "$INT_ID"     --integration-uri "http://${IP_BACK}/{proxy}" >/dev/null
+  aws apigatewayv2 update-integration --api-id "$API_ID" --integration-id "$INT_ID" \
+    --integration-uri "http://${IP_BACK}/{proxy}" >/dev/null
 fi
-aws apigatewayv2 get-routes --api-id "$API_ID" --query "Items[?RouteKey=='ANY /{proxy+}'].RouteId" --output text | grep -q . ||   aws apigatewayv2 create-route --api-id "$API_ID" --route-key 'ANY /{proxy+}' --target "integrations/$INT_ID" >/dev/null
+# El requestId de API Gateway viaja al backend como X-Request-ID: la misma solicitud
+# se puede seguir en los access logs de API Gateway y en los logs JSON de Django.
+aws apigatewayv2 update-integration --api-id "$API_ID" --integration-id "$INT_ID" \
+  --request-parameters '{"overwrite:header.X-Request-ID":"$context.requestId"}' >/dev/null
+aws apigatewayv2 get-routes --api-id "$API_ID" --query "Items[?RouteKey=='ANY /{proxy+}'].RouteId" --output text | grep -q . || \
+  aws apigatewayv2 create-route --api-id "$API_ID" --route-key 'ANY /{proxy+}' --target "integrations/$INT_ID" >/dev/null
 aws logs create-log-group --log-group-name /fitlife/apigateway/access 2>/dev/null || true
 aws logs put-retention-policy --log-group-name /fitlife/apigateway/access --retention-in-days 7
 cat > /tmp/accesslog.json <<'JSON'
@@ -153,9 +163,11 @@ JSON
 sed -i "s#ARN_LOG#arn:aws:logs:${REGION}:${ACCOUNT}:log-group:/fitlife/apigateway/access#" /tmp/accesslog.json
 ROUTE_SETTINGS='{"ThrottlingRateLimit":2,"ThrottlingBurstLimit":5,"DetailedMetricsEnabled":true}'
 if aws apigatewayv2 get-stage --api-id "$API_ID" --stage-name '$default' >/dev/null 2>&1; then
-  aws apigatewayv2 update-stage --api-id "$API_ID" --stage-name '$default'     --default-route-settings "$ROUTE_SETTINGS" --access-log-settings file:///tmp/accesslog.json >/dev/null
+  aws apigatewayv2 update-stage --api-id "$API_ID" --stage-name '$default' \
+    --default-route-settings "$ROUTE_SETTINGS" --access-log-settings file:///tmp/accesslog.json >/dev/null
 else
-  aws apigatewayv2 create-stage --api-id "$API_ID" --stage-name '$default' --auto-deploy     --default-route-settings "$ROUTE_SETTINGS" --access-log-settings file:///tmp/accesslog.json >/dev/null
+  aws apigatewayv2 create-stage --api-id "$API_ID" --stage-name '$default' --auto-deploy \
+    --default-route-settings "$ROUTE_SETTINGS" --access-log-settings file:///tmp/accesslog.json >/dev/null
 fi
 API_URL="https://${API_ID}.execute-api.${REGION}.amazonaws.com"
 save API_ID "$API_ID"; save API_URL "$API_URL"
@@ -183,11 +195,11 @@ cat > /tmp/ud-backend.sh <<UD
 #!/bin/bash
 export HOME=/root BUCKET=${BUCKET} DB_HOST=${DB_HOST} AWS_REGION=${REGION}
 export ALLOWED_HOSTS=${IP_BACK},${API_ID}.execute-api.${REGION}.amazonaws.com,localhost,127.0.0.1
-export CORS_ORIGINS=http://${IP_FRONT}
+export CORS_ORIGINS=http://${IP_FRONT} CSRF_ORIGINS=https://${API_ID}.execute-api.${REGION}.amazonaws.com
 snap install aws-cli --classic; export PATH=\$PATH:/snap/bin
 apt-get update -y && apt-get install -y unzip
 aws s3 cp s3://${BUCKET}/deploy/fitlife-backend.zip /tmp/b.zip && mkdir -p /opt/fitlife && unzip -oq /tmp/b.zip -d /opt/fitlife
-bash /opt/fitlife/deploy/setup_backend.sh
+bash /opt/fitlife/infra/ec2/backend.sh
 UD
 EC2_BACK=$(instancia fitlife-backend t3.small "$SG_BACK" /tmp/ud-backend.sh); save EC2_BACK "$EC2_BACK"
 
@@ -196,8 +208,8 @@ cat > /tmp/ud-frontend.sh <<UD
 #!/bin/bash
 export HOME=/root BUCKET=${BUCKET} API_URL=${API_URL} AWS_REGION=${REGION}
 snap install aws-cli --classic; export PATH=\$PATH:/snap/bin
-aws s3 cp s3://${BUCKET}/deploy/fitlife-backend.zip /tmp/b.zip && apt-get update -y && apt-get install -y unzip && unzip -oq /tmp/b.zip 'deploy/*' -d /tmp/fl
-bash /tmp/fl/deploy/setup_frontend.sh
+aws s3 cp s3://${BUCKET}/deploy/fitlife-backend.zip /tmp/b.zip && apt-get update -y && apt-get install -y unzip && unzip -oq /tmp/b.zip 'infra/*' -d /tmp/fl
+CONFIG=/tmp/fl/infra/config bash /tmp/fl/infra/ec2/frontend.sh
 UD
 EC2_FRONT=$(instancia fitlife-frontend t3.micro "$SG_FRONT" /tmp/ud-frontend.sh); save EC2_FRONT "$EC2_FRONT"
 
@@ -255,10 +267,10 @@ aws cloudwatch put-dashboard --dashboard-name FitLife-EVA4 --dashboard-body file
 # --- 9. Lambda de respaldo cada 7 horas (EventBridge) -----------------------------
 log "Lambda respaldo cada 7 horas"
 ROLE_ARN=$(aws iam get-role --role-name LabRole --query Role.Arn --output text)
-(cd lambda && zip -q /tmp/respaldo.zip respaldo_rds.py)
+(cd infra/lambda && zip -q /tmp/respaldo.zip rds_snapshot.py)
 if ! aws lambda get-function --function-name fitlife-respaldo-7h >/dev/null 2>&1; then
   aws lambda create-function --function-name fitlife-respaldo-7h --runtime python3.12 \
-    --handler respaldo_rds.handler --role "$ROLE_ARN" --zip-file fileb:///tmp/respaldo.zip --timeout 60 \
+    --handler rds_snapshot.handler --role "$ROLE_ARN" --zip-file fileb:///tmp/respaldo.zip --timeout 60 \
     --description "Snapshot manual de RDS cada 7 horas + aviso SNS" \
     --environment "Variables={DB_INSTANCE_ID=${DB_ID},SNS_TOPIC_ARN=${TOPIC},RETENER=8}" >/dev/null
   aws lambda wait function-active --function-name fitlife-respaldo-7h
@@ -278,8 +290,8 @@ aws rds create-db-snapshot --db-instance-identifier "$DB_ID" --db-snapshot-ident
 log "LISTO"
 cat <<FIN
 Frontend:     http://${IP_FRONT}/
-API Gateway:  ${API_URL}/api/salud/
-Backend EC2:  http://${IP_BACK}/api/salud/   (acceso directo, sin throttling de API GW)
+API Gateway:  ${API_URL}/api/v1/salud/
+Backend EC2:  http://${IP_BACK}/api/v1/salud/   (acceso directo, sin throttling de API GW)
 RDS:          ${DB_HOST}
 Bucket S3:    ${BUCKET}
 Dashboard:    https://${REGION}.console.aws.amazon.com/cloudwatch/home?region=${REGION}#dashboards/dashboard/FitLife-EVA4

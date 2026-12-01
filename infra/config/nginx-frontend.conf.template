@@ -1,0 +1,33 @@
+# Nginx en la EC2 frontend: sirve la SPA compilada (frontend/dist).
+# ${API_HOST} se reemplaza al instalar con el dominio de API Gateway.
+server {
+    listen 80 default_server;
+    server_name _;
+    server_tokens off;
+    root /var/www/fitlife;
+    index index.html;
+
+    # Nota: un add_header dentro de location anula los heredados del server,
+    # por eso cada location declara su conjunto completo de cabeceras.
+
+    # Los archivos con hash en el nombre se pueden cachear; index.html y config.js no.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Cross-Origin-Resource-Policy same-origin always;
+        try_files $uri =404;
+    }
+
+    location / {
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'self'; connect-src 'self' https://${API_HOST}; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+        add_header Cross-Origin-Opener-Policy same-origin always;
+        add_header Cross-Origin-Embedder-Policy require-corp always;
+        add_header Cross-Origin-Resource-Policy same-origin always;
+        try_files $uri /index.html;
+    }
+}

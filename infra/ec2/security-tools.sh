@@ -28,7 +28,7 @@ docker pull ghcr.io/zaproxy/zaproxy:stable
 docker run --rm -v "$REP":/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
   -t "$FRONT_URL" -r zap_frontend.html -J zap_frontend.json -w zap_frontend.md -I -m 2
 docker run --rm -v "$REP":/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
-  -t "${API_URL}/api/" -r zap_api.html -J zap_api.json -w zap_api.md -I -m 2
+  -t "${API_URL}/api/v1/" -r zap_api.html -J zap_api.json -w zap_api.md -I -m 2
 echo "ZAP terminado: $(date)" > "$REP/estado.txt"
 
 # ---------------- SonarQube (SAST) --------------------------------------------
@@ -75,7 +75,7 @@ while true; do
     export_sq despues
     if [ -n "${RESCAN_ZAP:-}" ] || [ -f /srv/codigo2/.rescan_zap ]; then
       docker run --rm -v "$REP":/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py         -t "$FRONT_URL" -r zap_frontend_despues.html -J zap_frontend_despues.json -w zap_frontend_despues.md -I -m 2
-      docker run --rm -v "$REP":/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py         -t "${API_URL}/api/" -r zap_api_despues.html -J zap_api_despues.json -w zap_api_despues.md -I -m 2
+      docker run --rm -v "$REP":/zap/wrk:rw ghcr.io/zaproxy/zaproxy:stable zap-baseline.py         -t "${API_URL}/api/v1/" -r zap_api_despues.html -J zap_api_despues.json -w zap_api_despues.md -I -m 2
     fi
     chmod -R a+r "$REP"; echo "Re-escaneo: $(date)" >> "$REP/estado.txt"
   fi
