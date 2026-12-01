@@ -53,7 +53,7 @@ Aplicación de gestión de un gimnasio (planes, socios, membresías, pagos, clas
 | S3 | `fitlife-eva4-<cuenta>`: estáticos de Django (`static/`), recursos (`recursos/reglamento-fitlife.pdf`), paquetes de despliegue (`deploy/`) |
 | API Gateway | HTTP API `fitlife-api`, ruta `ANY /{proxy+}`, rate 2 / burst 5 |
 | CloudWatch | Dashboard `FitLife-EVA4`, 4 alarmas, logs de API Gateway / nginx / Django, agente CloudWatch (memoria y disco) |
-| SonarQube / OWASP ZAP | Ver `docs/INFORME_EVA4.md` §6 y `evidencias/` |
+| SonarQube / OWASP ZAP | Ver `docs/INFORME_EVA4.md` §3 y `evidencias/` |
 | JWT | `djangorestframework-simplejwt`: `/api/token/`, `/api/token/refresh/`, `/api/token/logout/` (blacklist) |
 
 ## 📊 Resultados de seguridad
