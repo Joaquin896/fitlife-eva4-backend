@@ -174,12 +174,46 @@ class PagoViewSet(viewsets.ModelViewSet):
 # --------------------------------------------------------------------------- #
 @_crud_docs("clases", "clase")
 class ClaseViewSet(viewsets.ModelViewSet):
-    queryset = Clase.objects.all()
+    """Clases grupales. Al crear o editar una clase se programan sus sesiones de los
+    próximos 7 días, que es lo que los socios ven para reservar."""
+
     serializer_class = ClaseSerializer
     permission_classes = [LecturaAutenticadaEscrituraPersonal]
     filterset_fields = ["activa", "instructor", "sala"]
     search_fields = ["nombre", "instructor"]
     ordering_fields = ["nombre", "hora_inicio"]
+    ordering = ["nombre"]
+
+    def get_queryset(self):
+        return Clase.objects.annotate(
+            sesiones_proximas=Count(
+                "sesiones", filter=Q(sesiones__inicio__gte=timezone.now(), sesiones__cancelada=False)
+            )
+        )
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        clase = serializer.save()
+        programadas = services.generar_sesiones(clases=[clase])
+        data = self.get_serializer(self.get_queryset().get(pk=clase.pk)).data
+        data["programacion"] = {"programadas": programadas, "actualizadas": 0, "eliminadas": 0}
+        return Response(data, status=status.HTTP_201_CREATED)
+
+    def update(self, request, *args, **kwargs):
+        response = super().update(request, *args, **kwargs)
+        clase = self.get_object()
+        programacion = services.sincronizar_programacion(clase)
+        response.data = {**self.get_serializer(clase).data, "programacion": programacion}
+        return response
+
+    def perform_destroy(self, instance):
+        tiene_reservas = Reserva.objects.filter(sesion__clase=instance).exclude(estado=Reserva.Estado.CANCELADA)
+        if tiene_reservas.exists():
+            raise ValidationError(
+                {"detail": "La clase tiene reservas; desactívela en lugar de eliminarla para conservar el historial."}
+            )
+        instance.delete()
 
 
 @_crud_docs("sesiones", "sesión")
@@ -208,7 +242,10 @@ class SesionViewSet(viewsets.ModelViewSet):
 
     def perform_update(self, serializer):
         sesion = serializer.save()
-        services.promover_lista_espera(sesion)  # si se amplió el cupo
+        if sesion.cancelada:
+            services.anular_reservas(sesion)
+        else:
+            services.promover_lista_espera(sesion)  # si se amplió el cupo
 
     @extend_schema(
         tags=["sesiones"],

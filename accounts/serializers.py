@@ -45,6 +45,7 @@ class PerfilSerializer(serializers.Serializer):
     nombre = serializers.CharField()
     email = serializers.EmailField(allow_blank=True)
     rol = serializers.ChoiceField(choices=["personal", "socio", "usuario"])
+    es_admin = serializers.BooleanField(help_text="Superusuario; dentro del rol personal.")
     socio = SocioSerializer(allow_null=True)
     membresia = MembresiaSerializer(allow_null=True)
 
@@ -58,6 +59,7 @@ class PerfilSerializer(serializers.Serializer):
                 "nombre": user.get_full_name() or user.username,
                 "email": user.email,
                 "rol": rol_de(user),
+                "es_admin": user.is_superuser,
                 "socio": socio,
                 "membresia": membresia,
             }

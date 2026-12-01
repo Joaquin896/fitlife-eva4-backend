@@ -73,6 +73,8 @@ class Command(BaseCommand):
             u.set_password(pwd)
         u.save()
         u.groups.add(recepcion)
+        # El superusuario lo crea createsuperuser en el despliegue; aquí sólo se le pone nombre.
+        User.objects.filter(username="admin", first_name="").update(first_name="Joaquín", last_name="Figueroa")
 
         # --- Socios con distintos escenarios ----------------------------------
         escenarios = [

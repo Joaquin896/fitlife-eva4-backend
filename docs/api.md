@@ -29,6 +29,20 @@ Las rutas protegidas esperan `Authorization: Bearer <access>`. Sin token la resp
 | Accesos | `/accesos/`, `/acceso/validar/`, `/aforo/` | Personal | Personal |
 | Sistema | `/salud/` (público), `/recursos/` | — | — |
 
+### Clases y sesiones
+
+Recepción y el administrador gestionan la programación desde el frontend (*Clases y reservas →
+Gestionar clases*) o directamente por la API:
+
+| Acción | Efecto en la agenda |
+|---|---|
+| `POST /clases/` | Crea la clase y programa sus sesiones de los próximos 7 días. La respuesta incluye `programacion: {programadas, actualizadas, eliminadas}`. |
+| `PUT/PATCH /clases/{id}/` | Las sesiones futuras sin reservas se reprograman con el horario y cupo nuevos; las que ya tienen reservas conservan su horario y sólo ajustan el cupo (nunca bajo las confirmadas). Si la clase se desactiva, sale de la agenda. |
+| `DELETE /clases/{id}/` | `400` si la clase tiene reservas: se debe desactivar para conservar el historial. |
+| `PATCH /sesiones/{id}/` `{"cupo_maximo": n}` | Cambia el cupo de una sesión puntual; no puede quedar bajo las reservas confirmadas y, si aumenta, promueve la lista de espera. |
+| `PATCH /sesiones/{id}/` `{"cancelada": true}` | Cancela la sesión y anula sus reservas confirmadas y en espera. |
+| `POST /sesiones/{id}/reservar/` `{"socio": id}` | Recepción reserva en nombre de un socio (el socio reserva sin indicar `socio`). |
+
 ## Filtros, búsqueda, orden y paginación
 
 | Parámetro | Ejemplo |

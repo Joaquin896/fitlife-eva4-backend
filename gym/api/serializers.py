@@ -192,6 +192,7 @@ class PagoSerializer(serializers.ModelSerializer):
 # --------------------------------------------------------------------------- #
 class ClaseSerializer(ModelCleanMixin, serializers.ModelSerializer):
     dias_legibles = serializers.CharField(read_only=True)
+    sesiones_proximas = serializers.SerializerMethodField()
 
     class Meta:
         model = Clase
@@ -207,7 +208,19 @@ class ClaseSerializer(ModelCleanMixin, serializers.ModelSerializer):
             "dias_legibles",
             "hora_inicio",
             "activa",
+            "sesiones_proximas",
         ]
+
+    @extend_schema_field(OpenApiTypes.INT)
+    def get_sesiones_proximas(self, obj):
+        if hasattr(obj, "sesiones_proximas"):
+            return obj.sesiones_proximas
+        return obj.sesiones.filter(inicio__gte=timezone.now(), cancelada=False).count()
+
+    def validate_dias_semana(self, value):
+        """Normaliza "4, 0,2,2" a "0,2,4"; la validación de rango la hace el modelo."""
+        dias = {d.strip() for d in value.split(",") if d.strip()}
+        return ",".join(sorted(dias, key=lambda d: (not d.isdigit(), int(d) if d.isdigit() else 0, d)))
 
 
 class MiReservaSerializer(serializers.Serializer):
@@ -270,6 +283,14 @@ class SesionSerializer(serializers.ModelSerializer):
         if reserva is None:
             return None
         return {"id": reserva.id, "estado": reserva.estado, "posicion_espera": reserva.posicion_espera}
+
+    def validate_cupo_maximo(self, value):
+        confirmadas = self.get_confirmadas(self.instance) if self.instance else 0
+        if value < confirmadas:
+            raise serializers.ValidationError(
+                f"No puede ser menor que las {confirmadas} reservas ya confirmadas en esta sesión."
+            )
+        return value
 
     def validate_inicio(self, value):
         if self.instance is None and value <= timezone.now():

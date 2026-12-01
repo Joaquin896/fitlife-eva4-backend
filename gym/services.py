@@ -88,12 +88,25 @@ def cancelar_reserva(reserva: Reserva) -> Reserva | None:
     return None
 
 
-def generar_sesiones(dias: int = 7) -> int:
-    """Crea las sesiones de los próximos `dias` días según la programación semanal de cada clase."""
+def anular_reservas(sesion: Sesion) -> int:
+    """Al cancelar una sesión, sus reservas vigentes (confirmadas o en espera) se anulan."""
+    return sesion.reservas.filter(estado__in=[Reserva.Estado.CONFIRMADA, Reserva.Estado.EN_ESPERA]).update(
+        estado=Reserva.Estado.CANCELADA, actualizada=timezone.now()
+    )
+
+
+def generar_sesiones(dias: int = 7, clases=None) -> int:
+    """Crea las sesiones de los próximos `dias` días según la programación semanal.
+
+    Si se indica `clases` (iterable o queryset) sólo se programan esas; si no, todas
+    las clases activas. Es idempotente: no duplica una sesión ya existente.
+    """
     creadas = 0
     hoy = timezone.localdate()
+    ahora = timezone.now()
     tz = timezone.get_current_timezone()
-    for clase in Clase.objects.filter(activa=True):
+    clases = Clase.objects.filter(activa=True) if clases is None else [c for c in clases if c.activa]
+    for clase in clases:
         try:
             dias_clase = clase.lista_dias()
         except ValueError:
@@ -103,11 +116,42 @@ def generar_sesiones(dias: int = 7) -> int:
             if fecha.weekday() not in dias_clase:
                 continue
             inicio = timezone.make_aware(datetime.combine(fecha, clase.hora_inicio), tz)
+            if inicio <= ahora:  # la de hoy ya pasó
+                continue
             _, nueva = Sesion.objects.get_or_create(
                 clase=clase, inicio=inicio, defaults={"cupo_maximo": clase.cupo_maximo}
             )
             creadas += int(nueva)
     return creadas
+
+
+@transaction.atomic
+def sincronizar_programacion(clase: Clase, dias: int = 7) -> dict:
+    """Aplica los cambios de una clase a sus sesiones futuras.
+
+    - Las sesiones futuras **sin reservas vigentes** se eliminan y se vuelven a
+      programar con el horario, los días y el cupo actuales de la clase (o no se
+      programan si la clase quedó inactiva).
+    - Las sesiones futuras **con reservas** se conservan: sólo se actualiza su cupo,
+      que nunca baja de las reservas ya confirmadas, y si aumentó se promueve la
+      lista de espera.
+    """
+    futuras = Sesion.objects.filter(clase=clase, inicio__gt=timezone.now(), cancelada=False)
+    vigentes = [*Reserva.ESTADOS_CON_CUPO, Reserva.Estado.EN_ESPERA]
+    ids_con_reservas = set(futuras.filter(reservas__estado__in=vigentes).values_list("id", flat=True))
+
+    _, borrados = futuras.exclude(id__in=ids_con_reservas).delete()
+    eliminadas = borrados.get(Sesion._meta.label, 0)
+    actualizadas = 0
+    for sesion in Sesion.objects.filter(id__in=ids_con_reservas):
+        nuevo_cupo = max(clase.cupo_maximo, sesion.confirmadas)
+        if nuevo_cupo != sesion.cupo_maximo:
+            sesion.cupo_maximo = nuevo_cupo
+            sesion.save(update_fields=["cupo_maximo"])
+            promover_lista_espera(sesion)
+            actualizadas += 1
+    creadas = generar_sesiones(dias, clases=[clase])
+    return {"programadas": creadas, "actualizadas": actualizadas, "eliminadas": eliminadas}
 
 
 # ---------------------------------------------------------------------------
