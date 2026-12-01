@@ -17,15 +17,15 @@
 | E05 | S3: BPA, SSE-S3, versionado, política TLS, 403 sin firma · RDS conexión TLS verify-full (consola) | `10_configuracion_aws_cli.txt` §E05, `capturas/05_rds_conexion_tls_verify_full.jpg` | P7 |
 | E06 | API Gateway: integración, ruta, throttling 2/5 | `capturas/06_api_gateway_throttling_rate2_burst5.jpg`, `10_…` §E06 | P6 |
 | E07 | Contraseñas Argon2 en RDS, TLS 1.3, rechazo sin TLS, credenciales | `evidencias/07_evidencias_backend_rds_hash_tls.txt` | P4, P7 |
-| E08 | Pruebas HTTP: JWT, JSON, CRUD, 400/401/403/404, S3 prefirmado, blacklist | `evidencias/08_pruebas_api_jwt_crud_ratelimit.txt` | P1, P2, P4 |
+| E08 | Pruebas HTTP: JWT, JSON, CRUD, 400/401/403/404, S3 prefirmado, blacklist, `request_id` en errores | `evidencias/08_pruebas_api_jwt_crud.txt` | P1, P2, P4 |
 | E09 | Prueba de rate limit (429) vs acceso directo a EC2 | `evidencias/09_rate_limit_api_gateway.txt` | P6 |
 | E10 | Configuración AWS completa vía CLI | `evidencias/10_configuracion_aws_cli.txt` | P3, P6–P8 |
 | E11 | CloudWatch: dashboard, métricas y 4 alarmas | `capturas/11a_…jpg`, `capturas/11b_…jpg`, `10_…` §E08 | P8 |
-| E12 | SonarQube antes / después / final | `evidencias/sonarqube/*.json`, `capturas/12a–12c_…jpg` | P5 |
-| E13 | OWASP ZAP antes / después (HTML, JSON, MD) | `evidencias/zap/*`, `capturas/13a_…jpg`, `capturas/13b_…jpg` | P5 |
+| E12 | SonarQube: primera versión (antes/después/final) y versión reestructurada (v2/v3) | `evidencias/sonarqube/*.json`, `capturas/12a–12e_…jpg` | P5 |
+| E13 | OWASP ZAP: primera versión (antes/después) y versión reestructurada (v2/v3) | `evidencias/zap/*`, `capturas/13a–13c_…jpg` | P5 |
 | E14 | CORS y cabeceras de seguridad | `evidencias/14_cors_y_cabeceras_seguridad.txt` | P4 |
 | E15 | Pruebas automáticas (62) y CI | `gym/tests/`, `accounts/tests/`, `core/tests/` → `pytest` · GitHub Actions | P1, P4 |
-| E15b | Correo de alerta SNS recibido (mensaje de prueba) | `evidencias/capturas/15_sns_correo_recibido.png`, `10_…` §E09b–E09c | P8 |
+| E15b | Correo de alerta SNS recibido (mensaje de prueba) | `evidencias/capturas/15_sns_correo_recibido.png`, `10_…` §E09 y §E09c | P8 |
 | E16 | Uso de IA | `docs/uso-de-ia.md` | Uso de IA |
 
 ---
@@ -125,7 +125,32 @@ Además se generó `coverage.xml` con `coverage.py` para que la *Quality Gate* e
 | Cookie No HttpOnly (10010) – `csrftoken` | Bajo | ✗ | ✗ | **Justificado**: Django documenta que la cookie CSRF debe ser legible por JS para enviarla en `X-CSRFToken`; no es un secreto de sesión. `sessionid` sí es HttpOnly |
 | Absence of Anti-CSRF Tokens (10202) – frontend | Medio | – | ✗ | **Falso positivo**: los formularios nunca se envían al servidor (JS hace `preventDefault`) y la API usa JWT en cabecera, no cookies, por lo que CSRF no aplica |
 
-### 3.3 Comparación SAST vs DAST
+### 3.3 Segunda iteración: versión reestructurada
+
+Tras reorganizar el backend (apps `core`/`accounts`, API `/api/v1/`) y reemplazar el frontend por React,
+se repitieron ambos análisis sobre el código y el despliegue nuevos.
+
+**SonarQube** (4 946 líneas, ahora incluye el frontend React):
+
+| Análisis | Bugs | Vulnerab. | Code smells | Cobertura | Quality Gate |
+|---|---|---|---|---|---|
+| v2 (primera pasada) | 2 | 1 | 2 | 0 % (rutas del reporte no resueltas) | Failed |
+| **v3 (final)** | **0** | **0** | **0** | **59,7 %** | **Passed** |
+
+| Regla | Archivo | Tratamiento |
+|---|---|---|
+| python:S5863 (Bug) | `accounts/tests/test_passwords.py` | `assert` que comparaba dos expresiones idénticas: se separaron en dos variables. |
+| javascript:S6848 ×2 | `Layout.jsx`, `ui.jsx` | Fondos de modal y menú con `onClick` en un `div`: ahora son `<button>` accesibles. |
+| javascript:S9383 (Bug) | `lib/useApi.js` | Promesa sin manejo explícito: `void cargar()` (los errores se capturan dentro). |
+| python:S2068 | `gym/api/serializers.py` | **Falso positivo** marcado en SonarQube con justificación (clave del mensaje de validación del campo `password`). |
+| Cobertura 0 % | `coverage.xml` | coverage.py escribía rutas relativas a cada paquete; se configuró `relative_files` con raíz en el proyecto. |
+
+**OWASP ZAP** sobre el frontend React desplegado: v2 con 1 alerta baja (Permissions-Policy ausente en
+`/assets/`, corregida en Nginx); **v3 con 0 alertas High/Medium/Low** y 4 informativas (comentarios en el
+bundle minificado de librerías, contenido cacheable intencional en archivos con hash). La API mantiene las
+alertas justificadas en §3.2.
+
+### 3.4 Comparación SAST vs DAST
 | | SonarQube (SAST) | OWASP ZAP (DAST) |
 |---|---|---|
 | Qué analiza | Código fuente (caja blanca) | Aplicación desplegada vía HTTP (caja negra) |
@@ -150,7 +175,7 @@ Ambas son complementarias; ninguna reemplaza a las 62 pruebas automáticas ni a 
 
 - **Tipo elegido: HTTP API** (comparación y justificación en `docs/marco_teorico.md` §C). Integración `HTTP_PROXY ANY http://54.198.95.189/{proxy}`, ruta `ANY /{proxy+}`, stage `$default` con *auto-deploy*.
 - **Throttling:** `ThrottlingRateLimit = 2`, `ThrottlingBurstLimit = 5` (captura E06 y CLI E10 §E06).
-- **Comprobación (E09):** 30 solicitudes simultáneas → respuestas **HTTP 429 `{"message":"Too Many Requests"}`** generadas por API Gateway (sin llegar a la EC2); las mismas 30 directo a la EC2 → 30 × 200. Los *access logs* registran los 429 (E10 §E08). Como indica la pauta, el límite es un objetivo de *token bucket*: el número exacto de rechazos varía entre ejecuciones (p. ej. 2, 5 o 7 de 30).
+- **Comprobación (E09):** 30 solicitudes simultáneas → respuestas **HTTP 429 `{"message":"Too Many Requests"}`** generadas por API Gateway (sin llegar a la EC2); las mismas 30 directo a la EC2 → 30 × 200 (última medición: 24 × 200 y 6 × 429 vía API Gateway). Los *access logs* registran los 429 (E10 §E08). Como indica la pauta, el límite es un objetivo de *token bucket*: el número exacto de rechazos varía entre ejecuciones. La página "Estado del sistema" del frontend permite repetir la prueba en la defensa.
 - **Defensa en profundidad:** DRF limita anónimos (60/min), usuarios (600/min) y login (10/min por IP).
 - **Autenticación JWT:** `POST /api/v1/auth/token/` → access (15 min) + refresh (8 h, rotación, *blacklist* en logout). Sin token → 401 con `WWW-Authenticate: Bearer`.
 - **Autorización:** un socio con JWT válido recibe 403 al crear planes o ver pagos (E08 §6).
@@ -192,7 +217,7 @@ Los archivos "públicos" (CSS/JS) no se publican: se distribuyen con URL prefirm
 - **Dashboard `FitLife-EVA4`:** CPU backend/frontend con línea de alarma, red/estado, API Gateway (Count, 4xx, 5xx), RDS (CPU, conexiones), estado de alarmas – E11.
 - **Alarmas → SNS `fitlife-alertas`:** CPU > 70 % (2×5 min), StatusCheckFailed ≥ 1, FreeStorageSpace RDS < 2 GB, 4xx API Gateway > 50/min.
 - **Logs:** `/fitlife/apigateway/access`, `/fitlife/backend/nginx-access`, `/fitlife/backend/nginx-error`, `/fitlife/backend/django`, `/aws/rds/instance/fitlife-db/postgresql` (retención 7 días).
-- **Notificación por correo:** suscripción `email` al tema `fitlife-alertas` para el correo institucional del estudiante, **confirmada** (ARN `…fitlife-alertas:c6eb53d3-…`, evidencia E10 §E09b). Un mensaje de prueba publicado en el tema llegó al correo (captura E15b). Todas las alarmas y la Lambda de respaldo publican en ese tema.
+- **Notificación por correo:** suscripción `email` al tema `fitlife-alertas` para el correo institucional del estudiante, **confirmada** (ARN `…fitlife-alertas:c6eb53d3-…`, evidencia E10 §E09). Un mensaje de prueba publicado en el tema llegó al correo (captura E15b). Todas las alarmas y la Lambda de respaldo publican en ese tema.
 
 ---
 

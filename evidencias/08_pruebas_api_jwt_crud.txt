@@ -46,7 +46,7 @@ ana consulta /api/pagos/ (solo personal):
 {"detail":"Solo personal de recepción o administración.","code":"permission_denied","request_id":"Htm8ehvhIAMEPrw="}  -> HTTP 403
 
 =================== 7. Recursos S3 mediante URL prefirmada ===================
-reglamento-fitlife.pdf 982 bytes https://fitlife-eva4-116909126057.s3.amazonaws.com/recursos/reglamento-fitlife.pdf?AWSAccessKeyId=ASIARWOCTWGU...
+reglamento-fitlife.pdf 982 bytes https://fitlife-eva4-116909126057.s3.amazonaws.com/recursos/reglamento-fitlife.pdf?AWSAccessKeyId=[REDACTADO]...
 Descarga con firma: HTTP 200 application/pdf 982 bytes
 Mismo objeto SIN firma: HTTP 403
 

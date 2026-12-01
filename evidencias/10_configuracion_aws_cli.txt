@@ -320,3 +320,8 @@ REPORT RequestId: 3be36b6f-bfea-4637-91cd-1b3f82b89f86	Duration: 1018.94 ms	Bill
 {"snapshot": "fitlife-7h-20261201-1547", "mensaje": "Snapshot fitlife-7h-20261201-1547 iniciado para fitlife-db. Eliminados por retencion: ninguno"}
 ######## E12 Desde fuera de la VPC (CloudShell) hacia RDS:5432 ########
 Conexion rechazada o timeout: RDS no es accesible desde Internet
+
+######## E09c SNS - mensaje de prueba publicado (01-12-2026) ########
+$ aws sns publish --topic-arn arn:aws:sns:us-east-1:116909126057:fitlife-alertas --subject 'FitLife EVA4: prueba de notificacion SNS' --message '...'
+MessageId: 3bddb4c3-466a-5b46-81cc-d74b909836a6
+(Correo recibido en el correo institucional suscrito: evidencias/capturas/15_sns_correo_recibido.png)

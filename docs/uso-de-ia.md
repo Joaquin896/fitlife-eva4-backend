@@ -114,6 +114,7 @@ reestructuración completa del backend, nuevo despliegue y regeneración de evid
 | Formato único de errores con `request_id` | Respuestas predecibles para el frontend y trazabilidad en logs | `core/tests/test_core.py` |
 | Bitácora `EventoSeguridad` | Auditar inicios de sesión fallidos y revocaciones | `accounts/tests/test_auth.py` |
 | CI en GitHub Actions | Lint, migraciones, OpenAPI, pruebas sobre PostgreSQL y build del frontend en cada push | Pestaña *Actions* del repositorio |
+| Nuevo análisis SonarQube y ZAP sobre la versión reestructurada | Verificar que la reestructuración no introdujo problemas | SonarQube v3: 0 issues abiertos, Quality Gate Passed, 59,7 % de cobertura · ZAP frontend: 0 alertas High/Medium/Low |
 
 Recomendaciones adicionales contrastadas con documentación oficial:
 
