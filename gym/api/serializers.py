@@ -17,6 +17,7 @@ from rest_framework import serializers
 
 from ..models import Apariencia, Clase, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 from ..permissions import GRUPO_SOCIO
+from ..validators import normalizar_rut, validar_rut
 
 User = get_user_model()
 
@@ -60,6 +61,9 @@ class SocioSerializer(serializers.ModelSerializer):
     last_name = serializers.CharField(source="usuario.last_name", max_length=150)
     email = serializers.EmailField(source="usuario.email", required=False, allow_blank=True)
     password = serializers.CharField(write_only=True, required=False, style={"input_type": "password"})
+    # Se declara a mano para comprobar la unicidad con el RUT ya normalizado: el validador
+    # automático compararía "12.345.678-5" con "12345678-5" y dejaría pasar un duplicado.
+    rut = serializers.CharField(label="RUT", max_length=12, validators=[validar_rut])
     nombre = serializers.CharField(read_only=True)
     estado_membresia = serializers.SerializerMethodField()
     desvinculado_por = serializers.CharField(source="desvinculado_por.get_full_name", read_only=True, default=None)
@@ -91,6 +95,15 @@ class SocioSerializer(serializers.ModelSerializer):
     def get_estado_membresia(self, obj):
         actual = obj.membresia_actual()
         return actual.estado if actual else None
+
+    def validate_rut(self, value):
+        rut = normalizar_rut(value)
+        socios = Socio.objects.filter(rut=rut)
+        if self.instance:
+            socios = socios.exclude(pk=self.instance.pk)
+        if socios.exists():
+            raise serializers.ValidationError("Ya existe un socio con este RUT.")
+        return rut
 
     def validate_username(self, value):
         usuarios = User.objects.filter(username__iexact=value)
