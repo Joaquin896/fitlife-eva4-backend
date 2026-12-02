@@ -10,6 +10,7 @@ import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
 import MembresiasPage from "./pages/MembresiasPage";
 import PlanesPage from "./pages/PlanesPage";
+import RegistroPage from "./pages/RegistroPage";
 import RecursosPage from "./pages/RecursosPage";
 import SistemaPage from "./pages/SistemaPage";
 import SociosPage from "./pages/SociosPage";
@@ -36,6 +37,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/registro" element={<RegistroPage />} />
       <Route
         element={
           <RequireAuth>

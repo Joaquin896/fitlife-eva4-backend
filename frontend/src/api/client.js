@@ -125,6 +125,13 @@ export async function login(username, password) {
   return data;
 }
 
+/** Registro público de socios: crea la cuenta y deja la sesión iniciada. */
+export async function registrar(datos) {
+  const data = await request("POST", "/auth/registro/", { body: datos, auth: false });
+  tokens.set(data);
+  return data;
+}
+
 export async function logout() {
   try {
     if (tokens.refresh) await api.post("/auth/logout/", { refresh: tokens.refresh });

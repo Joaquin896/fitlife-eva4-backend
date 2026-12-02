@@ -14,6 +14,7 @@ class EventoSeguridad(models.Model):
         LOGIN_OK = "LOGIN_OK", "Inicio de sesión exitoso"
         LOGIN_FALLIDO = "LOGIN_FALLIDO", "Inicio de sesión fallido"
         LOGOUT = "LOGOUT", "Cierre de sesión (token revocado)"
+        REGISTRO = "REGISTRO", "Registro de socio en línea"
 
     tipo = models.CharField(max_length=20, choices=Tipo.choices, db_index=True)
     usuario = models.ForeignKey(

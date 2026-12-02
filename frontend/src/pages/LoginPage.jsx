@@ -4,6 +4,7 @@ import { Navigate, useLocation } from "react-router-dom";
 
 import { apiOrigin } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { LinkAnimado } from "../components/LinkAnimado";
 import SelectorModo from "../components/SelectorModo";
 import { Button, Field, Input } from "../components/ui";
 import { useNavegarAnimado } from "../lib/transiciones";
@@ -100,6 +101,12 @@ export default function LoginPage() {
           <Button type="submit" className="w-full" loading={loading}>
             Ingresar
           </Button>
+          <p className="text-center text-sm text-gris-500">
+            ¿Eres nuevo?{" "}
+            <LinkAnimado to="/registro" className="font-medium text-marca-700 hover:underline">
+              Crea tu cuenta de socio
+            </LinkAnimado>
+          </p>
           <p className="text-center text-xs text-gris-400">API: {apiOrigin()}</p>
         </form>
       </div>

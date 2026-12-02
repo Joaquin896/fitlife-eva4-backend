@@ -11,6 +11,14 @@ puede explorar en `/api/v1/docs/` (Swagger UI) o `/api/v1/redoc/`.
 | POST | `/auth/token/refresh/` | Rota el refresh token y entrega un access nuevo. El refresh anterior queda revocado. |
 | POST | `/auth/logout/` | Revoca el refresh token (lista negra). Responde `205`. |
 | GET | `/auth/me/` | Usuario autenticado, rol (`personal`, `socio`) y membresía vigente. |
+| GET | `/auth/registro/` | **Público.** Planes activos que se pueden elegir al registrarse (`id`, `nombre`, `descripcion`, `precio`, `duracion_dias`). |
+| POST | `/auth/registro/` | **Público.** Registro de socios: crea el usuario (grupo `Socio`), el perfil y la membresía del plan elegido, y devuelve `access` y `refresh`. Limitado a 10 registros por hora por IP. |
+
+### Registro de socios
+
+Cuerpo de `POST /auth/registro/`: `username`, `first_name`, `last_name`, `email`, `password`, `rut`, `plan` (obligatorios) y `telefono`, `fecha_nacimiento` (opcionales). Se aplican las mismas reglas que al crear un socio desde recepción: RUT válido y único, usuario único, correo único y la política de contraseñas. El registro sólo crea socios: cualquier campo extra como `is_superuser` o `groups` se ignora.
+
+La membresía queda **activa pero sin pagar** (`esta_pagada: false`): el socio ya puede entrar a la aplicación, pero el control de acceso por QR no lo deja pasar hasta que recepción registre el pago. Cada registro queda en la bitácora de seguridad como `REGISTRO`.
 
 Las rutas protegidas esperan `Authorization: Bearer <access>`. Sin token la respuesta es `401` con
 `WWW-Authenticate: Bearer`.

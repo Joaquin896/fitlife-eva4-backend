@@ -164,6 +164,12 @@ function PanelSocio() {
                 <dd className="font-medium">{formatCLP(m.total_pagado)}</dd>
               </div>
             </dl>
+            {!m.esta_pagada && (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 sm:col-span-2">
+                Paga tu plan en recepción para activar tu acceso con QR. Mientras tanto ya puedes revisar las clases y tu
+                historial.
+              </p>
+            )}
           </div>
         ) : (
           <EmptyState icon={AlertTriangle} title="No tienes una membresía vigente" description="Acércate a recepción para contratar un plan." />

@@ -38,14 +38,30 @@ export function AuthProvider({ children }) {
     [cargarPerfil],
   );
 
+  const registrar = useCallback(
+    async (datos) => {
+      await client.registrar(datos);
+      return cargarPerfil();
+    },
+    [cargarPerfil],
+  );
+
   const logout = useCallback(async () => {
     await client.logout();
     setUser(null);
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, esPersonal: user?.rol === "personal", esSocio: user?.rol === "socio" }),
-    [user, loading, login, logout],
+    () => ({
+      user,
+      loading,
+      login,
+      registrar,
+      logout,
+      esPersonal: user?.rol === "personal",
+      esSocio: user?.rol === "socio",
+    }),
+    [user, loading, login, registrar, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
