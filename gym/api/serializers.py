@@ -15,7 +15,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from ..models import Clase, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
+from ..models import Apariencia, Clase, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 from ..permissions import GRUPO_SOCIO
 
 User = get_user_model()
@@ -371,3 +371,12 @@ class SuspenderSerializer(serializers.Serializer):
     motivo = serializers.CharField(
         required=False, allow_blank=True, max_length=120, help_text="Se muestra a los socios en la agenda."
     )
+
+
+class AparienciaSerializer(serializers.ModelSerializer):
+    actualizado_por = serializers.CharField(source="actualizado_por.get_full_name", read_only=True, default=None)
+
+    class Meta:
+        model = Apariencia
+        fields = ["color_principal", "tono_neutro", "esquinas", "modo_predeterminado", "actualizado", "actualizado_por"]
+        read_only_fields = ["actualizado", "actualizado_por"]

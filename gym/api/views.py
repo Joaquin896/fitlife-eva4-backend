@@ -14,15 +14,16 @@ from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .. import cambios, services
-from ..models import Clase, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
-from ..permissions import EsPersonal, LecturaAutenticadaEscrituraPersonal, es_personal
+from ..models import Apariencia, Clase, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
+from ..permissions import EsAdministrador, EsPersonal, LecturaAutenticadaEscrituraPersonal, es_personal
 from . import filters
 from .serializers import (
+    AparienciaSerializer,
     ClaseSerializer,
     MembresiaSerializer,
     PagoSerializer,
@@ -497,3 +498,38 @@ class CambiosView(APIView):
             if version != conocida or time.monotonic() >= limite:
                 return Response({"version": version, "temas": temas}, headers={"Cache-Control": "no-store"})
             time.sleep(self.INTERVALO)
+
+
+# --------------------------------------------------------------------------- #
+# Apariencia del sitio
+# --------------------------------------------------------------------------- #
+class AparienciaView(APIView):
+    """Tema visual del sitio.
+
+    Cualquiera puede leerlo (la pantalla de inicio de sesión ya se pinta con él);
+    sólo el administrador lo cambia. Al guardarlo sube la versión del tema
+    ``apariencia`` y las pestañas abiertas lo aplican al instante.
+    """
+
+    def get_permissions(self):
+        return [AllowAny()] if self.request.method in SAFE_METHODS else [EsAdministrador()]
+
+    @extend_schema(tags=["sistema"], summary="Ver la apariencia del sitio", responses=AparienciaSerializer)
+    def get(self, request):
+        return Response(AparienciaSerializer(Apariencia.actual()).data)
+
+    @extend_schema(
+        tags=["sistema"],
+        summary="Cambiar la apariencia del sitio (administrador)",
+        request=AparienciaSerializer,
+        responses=AparienciaSerializer,
+    )
+    def patch(self, request):
+        serializer = AparienciaSerializer(Apariencia.actual(), data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(actualizado_por=request.user)
+        return Response(serializer.data)
+
+    @extend_schema(exclude=True)
+    def put(self, request):
+        return self.patch(request)

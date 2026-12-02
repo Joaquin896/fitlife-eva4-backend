@@ -15,7 +15,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q, Sum
 from django.utils import timezone
@@ -441,3 +441,61 @@ class CambioDatos(models.Model):
 
     def __str__(self):
         return f"{self.tema} v{self.version}"
+
+
+# ---------------------------------------------------------------------------
+# Apariencia del sitio
+# ---------------------------------------------------------------------------
+color_hex = RegexValidator(r"^#[0-9a-fA-F]{6}$", "Usa un color hexadecimal, por ejemplo #059669.")
+
+
+class Apariencia(models.Model):
+    """Tema visual del sitio, uno solo para todos (lo edita el administrador).
+
+    El frontend genera la escala completa de tonos a partir de ``color_principal``
+    con luminosidad fija, así el texto blanco de los botones siempre se lee bien.
+    Cada usuario elige además modo claro u oscuro en su navegador; si no eligió,
+    se usa ``modo_predeterminado``.
+    """
+
+    class Neutro(models.TextChoices):
+        PIZARRA = "pizarra", "Pizarra (gris azulado)"
+        GRIS = "gris", "Gris"
+        ZINC = "zinc", "Zinc"
+        NEUTRO = "neutro", "Neutro"
+        PIEDRA = "piedra", "Piedra (gris cálido)"
+
+    class Esquinas(models.TextChoices):
+        RECTAS = "rectas", "Rectas"
+        NORMALES = "normales", "Normales"
+        REDONDEADAS = "redondeadas", "Redondeadas"
+
+    class Modo(models.TextChoices):
+        SISTEMA = "sistema", "Según el sistema"
+        CLARO = "claro", "Claro"
+        OSCURO = "oscuro", "Oscuro"
+
+    color_principal = models.CharField(max_length=7, default="#059669", validators=[color_hex])
+    tono_neutro = models.CharField(max_length=10, choices=Neutro.choices, default=Neutro.PIZARRA)
+    esquinas = models.CharField(max_length=12, choices=Esquinas.choices, default=Esquinas.NORMALES)
+    modo_predeterminado = models.CharField(max_length=8, choices=Modo.choices, default=Modo.SISTEMA)
+    actualizado = models.DateTimeField(auto_now=True)
+    actualizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "apariencia del sitio"
+        verbose_name_plural = "apariencia del sitio"
+
+    def __str__(self):
+        return f"Tema {self.color_principal} · {self.get_tono_neutro_display()}"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # registro único
+        self.color_principal = self.color_principal.lower()
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def actual(cls) -> "Apariencia":
+        return cls.objects.get_or_create(pk=1)[0]

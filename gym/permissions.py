@@ -51,3 +51,10 @@ class LecturaAutenticadaEscrituraPersonal(BasePermission):
         if request.method in SAFE_METHODS:
             return True
         return es_personal(request.user)
+
+
+class EsAdministrador(BasePermission):
+    message = "Solo el administrador puede cambiar la apariencia del sitio."
+
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated and request.user.is_superuser)

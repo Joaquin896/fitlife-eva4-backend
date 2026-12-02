@@ -56,6 +56,18 @@ cambiaron, así lo que se modifica en una pestaña o por otro usuario aparece en
 segundo, con una sola solicitud cada ~20 s por pestaña. Las respuestas a cambios propios incluyen
 `X-Datos-Version` para que esa pestaña no recargue dos veces.
 
+### Apariencia del sitio
+
+| Endpoint | Quién | Descripción |
+|---|---|---|
+| `GET /apariencia/` | Cualquiera (sin sesión) | Tema actual: `color_principal`, `tono_neutro`, `esquinas`, `modo_predeterminado`. |
+| `PATCH /apariencia/` | Sólo administrador | Cambia el tema para todos. Valida el color hexadecimal (`#4f46e5`) y las opciones. |
+
+El frontend genera la escala completa de tonos (50…950) desde `color_principal` con luminosidad fija,
+así el texto blanco de los botones mantiene contraste AA con cualquier color. Al guardar sube la versión
+del tema `apariencia` y las pestañas abiertas cambian de color al instante. El modo claro u oscuro lo
+elige cada usuario en su navegador (`localStorage`); si no eligió, se usa `modo_predeterminado`.
+
 ## Filtros, búsqueda, orden y paginación
 
 | Parámetro | Ejemplo |

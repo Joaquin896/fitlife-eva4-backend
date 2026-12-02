@@ -3,7 +3,7 @@
 from django.db.models.signals import post_delete, post_save
 
 from . import cambios
-from .models import Clase, Instalacion, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
+from .models import Apariencia, Clase, Instalacion, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 
 TEMAS_POR_MODELO = {
     Plan: ("planes",),
@@ -15,6 +15,7 @@ TEMAS_POR_MODELO = {
     Reserva: ("reservas", "sesiones"),
     RegistroAcceso: ("accesos",),
     Instalacion: ("accesos",),
+    Apariencia: ("apariencia",),
 }
 
 

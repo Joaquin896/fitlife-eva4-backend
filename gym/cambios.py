@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from django.db import transaction
 from django.db.models import F
 
-TEMAS = ("planes", "socios", "membresias", "pagos", "clases", "sesiones", "reservas", "accesos")
+TEMAS = ("planes", "socios", "membresias", "pagos", "clases", "sesiones", "reservas", "accesos", "apariencia")
 
 # Temas modificados durante la solicitud actual (para la cabecera X-Datos-Version).
 _registro: ContextVar = ContextVar("fitlife_cambios", default=None)

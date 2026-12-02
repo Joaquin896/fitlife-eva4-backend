@@ -10,7 +10,7 @@ from django.utils.html import format_html
 
 from . import services
 from .cambios import marcar
-from .models import Clase, Instalacion, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
+from .models import Apariencia, Clase, Instalacion, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 
 COLORES = {
     "ACTIVA": "#198754",
@@ -402,3 +402,19 @@ class RegistroAccesoAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Apariencia)
+class AparienciaAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "esquinas", "modo_predeterminado", "actualizado", "actualizado_por")
+    readonly_fields = ("actualizado", "actualizado_por")
+
+    def has_add_permission(self, request):
+        return not Apariencia.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        obj.actualizado_por = request.user
+        super().save_model(request, obj, form, change)
