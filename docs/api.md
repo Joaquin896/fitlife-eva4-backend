@@ -40,8 +40,21 @@ Gestionar clases*) o directamente por la API:
 | `PUT/PATCH /clases/{id}/` | Las sesiones futuras sin reservas se reprograman con el horario y cupo nuevos; las que ya tienen reservas conservan su horario y sólo ajustan el cupo (nunca bajo las confirmadas). Si la clase se desactiva, sale de la agenda. |
 | `DELETE /clases/{id}/` | `400` si la clase tiene reservas: se debe desactivar para conservar el historial. |
 | `PATCH /sesiones/{id}/` `{"cupo_maximo": n}` | Cambia el cupo de una sesión puntual; no puede quedar bajo las reservas confirmadas y, si aumenta, promueve la lista de espera. |
-| `PATCH /sesiones/{id}/` `{"cancelada": true}` | Cancela la sesión y anula sus reservas confirmadas y en espera. |
+| `POST /sesiones/{id}/suspender/` `{"motivo": "…"}` | Suspende la sesión: sus reservas confirmadas y en espera se anulan, pero quedan marcadas. El motivo se muestra a los socios. |
+| `POST /sesiones/{id}/reanudar/` | Vuelve a activar la sesión (si aún no pasó) y restaura sus reservas en orden de llegada: confirmadas hasta llenar el cupo y el resto en espera. `PATCH {"cancelada": true/false}` hace lo mismo. |
+| `POST /clases/{id}/suspender/` `{"motivo": "…"}` | La clase deja de programarse: sus sesiones futuras con reservas se suspenden y las demás se retiran. |
+| `POST /clases/{id}/reanudar/` | Reanuda las sesiones que se suspendieron con la clase (restaurando reservas) y programa las que falten. |
 | `POST /sesiones/{id}/reservar/` `{"socio": id}` | Recepción reserva en nombre de un socio (el socio reserva sin indicar `socio`). |
+
+### Sincronización en vivo
+
+`GET /cambios/?v=<versión>&espera=20` devuelve `{"version": 42, "temas": {"planes": 3, "clases": 5, …}}`.
+Cada guardado o borrado sube la versión de su tema (señales de Django). Si `v` ya no coincide responde
+de inmediato; si no, espera hasta 20 s (*long polling*, bajo el límite de 30 s de API Gateway). El
+frontend mantiene una de estas consultas abierta por pestaña y recarga sólo las vistas de los temas que
+cambiaron, así lo que se modifica en una pestaña o por otro usuario aparece en las demás en menos de un
+segundo, con una sola solicitud cada ~20 s por pestaña. Las respuestas a cambios propios incluyen
+`X-Datos-Version` para que esa pestaña no recargue dos veces.
 
 ## Filtros, búsqueda, orden y paginación
 

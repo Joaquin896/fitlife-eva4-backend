@@ -16,5 +16,6 @@ router.register("accesos", views.RegistroAccesoViewSet, basename="acceso")
 urlpatterns = [
     path("acceso/validar/", views.ValidarAccesoView.as_view(), name="acceso-validar"),
     path("aforo/", views.AforoView.as_view(), name="aforo"),
+    path("cambios/", views.CambiosView.as_view(), name="cambios"),
     path("", include(router.urls)),
 ]

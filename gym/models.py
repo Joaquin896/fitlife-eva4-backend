@@ -210,6 +210,9 @@ class Membresia(models.Model):
     @classmethod
     def actualizar_vencidas(cls) -> int:
         """Marca como VENCIDA toda membresía ACTIVA cuya fecha de término ya pasó."""
+        from .cambios import marcar
+
+        marcar("membresias", "socios")
         return cls.objects.filter(estado=cls.Estado.ACTIVA, fecha_fin__lt=timezone.localdate()).update(
             estado=cls.Estado.VENCIDA
         )
@@ -263,6 +266,9 @@ class Clase(models.Model):
     )
     hora_inicio = models.TimeField(help_text="Hora de inicio para la programación semanal.")
     activa = models.BooleanField(default=True)
+    motivo_suspension = models.CharField(
+        max_length=120, blank=True, help_text="Por qué se suspendió la clase (se muestra a los socios)."
+    )
 
     class Meta:
         ordering = ["nombre"]
@@ -297,7 +303,11 @@ class Sesion(models.Model):
         blank=True,
         help_text="Si se deja vacío se usa el cupo de la clase.",
     )
-    cancelada = models.BooleanField(default=False)
+    cancelada = models.BooleanField(default=False, help_text="Sesión suspendida.")
+    motivo_cancelacion = models.CharField(max_length=120, blank=True)
+    cancelada_con_clase = models.BooleanField(
+        default=False, help_text="Se suspendió junto con su clase; al reanudar la clase vuelve a quedar activa."
+    )
 
     class Meta:
         ordering = ["inicio"]
@@ -348,6 +358,9 @@ class Reserva(models.Model):
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.CONFIRMADA)
     creada = models.DateTimeField(default=timezone.now)
     actualizada = models.DateTimeField(auto_now=True)
+    anulada_por_suspension = models.BooleanField(
+        default=False, help_text="Se anuló porque se suspendió la sesión; se restaura si la sesión se reanuda."
+    )
 
     class Meta:
         ordering = ["creada"]
@@ -406,3 +419,25 @@ class RegistroAcceso(models.Model):
     def __str__(self):
         quien = self.socio.nombre if self.socio else "Desconocido"
         return f"{timezone.localtime(self.fecha_hora):%d-%m %H:%M:%S} · {quien} · {self.tipo} · {self.resultado}"
+
+
+# ---------------------------------------------------------------------------
+# Sincronización en vivo
+# ---------------------------------------------------------------------------
+class CambioDatos(models.Model):
+    """Contador de versión por tema (planes, clases, reservas…).
+
+    Cada vez que cambia un dato de un tema su versión sube en 1. Los clientes
+    consultan ``/api/v1/cambios/`` y recargan sólo los temas que cambiaron.
+    """
+
+    tema = models.CharField(max_length=20, unique=True)
+    version = models.PositiveBigIntegerField(default=0)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "versión de datos"
+        verbose_name_plural = "versiones de datos"
+
+    def __str__(self):
+        return f"{self.tema} v{self.version}"

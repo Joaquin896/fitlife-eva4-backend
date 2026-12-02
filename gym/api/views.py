@@ -5,6 +5,8 @@ hacer qué y se arma la respuesta. Las ``ValidationError`` de los servicios se
 convierten en HTTP 400 en ``core.exceptions``.
 """
 
+import time
+
 from django.db.models import Count, IntegerField, OuterRef, Prefetch, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -16,7 +18,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .. import services
+from .. import cambios, services
 from ..models import Clase, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 from ..permissions import EsPersonal, LecturaAutenticadaEscrituraPersonal, es_personal
 from . import filters
@@ -31,6 +33,7 @@ from .serializers import (
     ResultadoAccesoSerializer,
     SesionSerializer,
     SocioSerializer,
+    SuspenderSerializer,
     ValidarAccesoSerializer,
 )
 
@@ -207,6 +210,50 @@ class ClaseViewSet(viewsets.ModelViewSet):
         response.data = {**self.get_serializer(clase).data, "programacion": programacion}
         return response
 
+    @extend_schema(
+        tags=["clases"],
+        summary="Suspender clase",
+        description=(
+            "La clase deja de programarse. Sus sesiones futuras con reservas se suspenden (las reservas "
+            "se anulan, pero se restauran al reanudar) y las demás se eliminan."
+        ),
+        request=SuspenderSerializer,
+        responses=ClaseSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def suspender(self, request, pk=None):
+        clase = self.get_object()
+        if not clase.activa:
+            raise ValidationError({"detail": "La clase ya está suspendida."})
+        entrada = SuspenderSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        clase.activa = False
+        clase.motivo_suspension = entrada.validated_data.get("motivo", "").strip()
+        clase.save(update_fields=["activa", "motivo_suspension"])
+        programacion = services.sincronizar_programacion(clase)
+        return Response({**self.get_serializer(self.get_object()).data, "programacion": programacion})
+
+    @extend_schema(
+        tags=["clases"],
+        summary="Reanudar clase",
+        description=(
+            "Vuelve a programar la clase: reanuda las sesiones que se suspendieron con ella, restaura "
+            "sus reservas y genera las sesiones que falten de los próximos 7 días."
+        ),
+        request=None,
+        responses=ClaseSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def reanudar(self, request, pk=None):
+        clase = self.get_object()
+        if clase.activa:
+            raise ValidationError({"detail": "La clase ya está activa."})
+        clase.activa = True
+        clase.motivo_suspension = ""
+        clase.save(update_fields=["activa", "motivo_suspension"])
+        programacion = services.sincronizar_programacion(clase)
+        return Response({**self.get_serializer(self.get_object()).data, "programacion": programacion})
+
     def perform_destroy(self, instance):
         tiene_reservas = Reserva.objects.filter(sesion__clase=instance).exclude(estado=Reserva.Estado.CANCELADA)
         if tiene_reservas.exists():
@@ -241,11 +288,41 @@ class SesionViewSet(viewsets.ModelViewSet):
         return sesiones
 
     def perform_update(self, serializer):
+        antes = serializer.instance.cancelada
+        suspender = serializer.validated_data.pop("cancelada", antes)
         sesion = serializer.save()
-        if sesion.cancelada:
-            services.anular_reservas(sesion)
-        else:
+        if suspender and not antes:
+            services.suspender_sesion(sesion)
+        elif antes and not suspender:
+            services.reanudar_sesion(sesion)
+        elif not sesion.cancelada:
             services.promover_lista_espera(sesion)  # si se amplió el cupo
+
+    @extend_schema(
+        tags=["sesiones"],
+        summary="Suspender sesión",
+        description="Anula sus reservas vigentes; se restauran si la sesión se reanuda.",
+        request=SuspenderSerializer,
+        responses=SesionSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def suspender(self, request, pk=None):
+        entrada = SuspenderSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        anuladas = services.suspender_sesion(self.get_object(), motivo=entrada.validated_data.get("motivo", ""))
+        return Response({**self.get_serializer(self.get_object()).data, "reservas_anuladas": anuladas})
+
+    @extend_schema(
+        tags=["sesiones"],
+        summary="Reanudar sesión",
+        description="Vuelve a activar una sesión suspendida y restaura sus reservas en orden de llegada.",
+        request=None,
+        responses=SesionSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def reanudar(self, request, pk=None):
+        restauradas = services.reanudar_sesion(self.get_object())
+        return Response({**self.get_serializer(self.get_object()).data, "reservas_restauradas": restauradas})
 
     @extend_schema(
         tags=["sesiones"],
@@ -387,3 +464,36 @@ class AforoView(APIView):
     )
     def get(self, request):
         return Response(services.resumen_aforo())
+
+
+class CambiosView(APIView):
+    """Sincronización en vivo por *long polling*.
+
+    El cliente envía la suma de versiones que conoce (``v``). Si ya cambió algo,
+    responde de inmediato; si no, espera hasta ``espera`` segundos (máx. 20, por
+    el límite de 30 s de API Gateway) revisando cada medio segundo. Así cada
+    pestaña hace sólo una solicitud cada ~20 s y recibe los cambios al instante.
+    """
+
+    permission_classes = [IsAuthenticated]
+    ESPERA_MAXIMA = 20
+    INTERVALO = 0.5
+
+    @extend_schema(
+        tags=["sistema"],
+        summary="Versiones de datos (sincronización en vivo)",
+        responses=OpenApiResponse(description='{"version": 42, "temas": {"planes": 3, "clases": 5, …}}'),
+    )
+    def get(self, request):
+        try:
+            conocida = int(request.query_params.get("v", -1))
+            espera = min(max(float(request.query_params.get("espera", 0)), 0), self.ESPERA_MAXIMA)
+        except ValueError:
+            raise ValidationError({"detail": "Parámetros v y espera deben ser numéricos."}) from None
+        limite = time.monotonic() + espera
+        while True:
+            temas = cambios.versiones()
+            version = sum(temas.values())
+            if version != conocida or time.monotonic() >= limite:
+                return Response({"version": version, "temas": temas}, headers={"Cache-Control": "no-store"})
+            time.sleep(self.INTERVALO)

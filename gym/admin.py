@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 
 from . import services
+from .cambios import marcar
 from .models import Clase, Instalacion, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 
 COLORES = {
@@ -236,6 +237,7 @@ class PagoAdmin(admin.ModelAdmin):
     @admin.action(description="Anular pagos seleccionados")
     def anular(self, request, queryset):
         n = queryset.update(estado=Pago.Estado.ANULADO)
+        marcar("pagos", "membresias")
         self.message_user(request, f"{n} pago(s) anulados.")
 
 

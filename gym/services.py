@@ -88,11 +88,54 @@ def cancelar_reserva(reserva: Reserva) -> Reserva | None:
     return None
 
 
-def anular_reservas(sesion: Sesion) -> int:
-    """Al cancelar una sesión, sus reservas vigentes (confirmadas o en espera) se anulan."""
-    return sesion.reservas.filter(estado__in=[Reserva.Estado.CONFIRMADA, Reserva.Estado.EN_ESPERA]).update(
-        estado=Reserva.Estado.CANCELADA, actualizada=timezone.now()
-    )
+@transaction.atomic
+def suspender_sesion(sesion: Sesion, motivo: str = "", por_clase: bool = False) -> int:
+    """Suspende una sesión: sus reservas confirmadas y en espera se anulan, pero quedan
+    marcadas para restaurarlas si la sesión se reanuda. Devuelve cuántas se anularon."""
+    sesion = Sesion.objects.select_for_update().get(pk=sesion.pk)
+    if sesion.cancelada:
+        raise ValidationError("La sesión ya estaba suspendida.")
+    sesion.cancelada = True
+    sesion.motivo_cancelacion = (motivo or "").strip()[:120]
+    sesion.cancelada_con_clase = por_clase
+    sesion.save(update_fields=["cancelada", "motivo_cancelacion", "cancelada_con_clase"])
+    anuladas = list(sesion.reservas.filter(estado__in=[Reserva.Estado.CONFIRMADA, Reserva.Estado.EN_ESPERA]))
+    for reserva in anuladas:
+        reserva.estado = Reserva.Estado.CANCELADA
+        reserva.anulada_por_suspension = True
+        reserva.save(update_fields=["estado", "anulada_por_suspension", "actualizada"])
+    return len(anuladas)
+
+
+@transaction.atomic
+def reanudar_sesion(sesion: Sesion) -> dict:
+    """Vuelve a poner en marcha una sesión suspendida y restaura, en orden de llegada,
+    las reservas que se anularon por la suspensión: confirmadas hasta llenar el cupo y
+    el resto en lista de espera."""
+    sesion = Sesion.objects.select_for_update().get(pk=sesion.pk)
+    if not sesion.cancelada:
+        raise ValidationError("La sesión no está suspendida.")
+    if sesion.ya_paso:
+        raise ValidationError("La sesión ya pasó; no se puede reanudar.")
+    sesion.cancelada = False
+    sesion.motivo_cancelacion = ""
+    sesion.cancelada_con_clase = False
+    sesion.save(update_fields=["cancelada", "motivo_cancelacion", "cancelada_con_clase"])
+    confirmadas = sesion.confirmadas
+    resultado = {"confirmadas": 0, "en_espera": 0}
+    for reserva in sesion.reservas.filter(estado=Reserva.Estado.CANCELADA, anulada_por_suspension=True).order_by(
+        "creada"
+    ):
+        if confirmadas < sesion.cupo_maximo:
+            reserva.estado = Reserva.Estado.CONFIRMADA
+            confirmadas += 1
+            resultado["confirmadas"] += 1
+        else:
+            reserva.estado = Reserva.Estado.EN_ESPERA
+            resultado["en_espera"] += 1
+        reserva.anulada_por_suspension = False
+        reserva.save(update_fields=["estado", "anulada_por_suspension", "actualizada"])
+    return resultado
 
 
 def generar_sesiones(dias: int = 7, clases=None) -> int:
@@ -129,6 +172,11 @@ def generar_sesiones(dias: int = 7, clases=None) -> int:
 def sincronizar_programacion(clase: Clase, dias: int = 7) -> dict:
     """Aplica los cambios de una clase a sus sesiones futuras.
 
+    - Si la clase está **suspendida** (inactiva), las sesiones futuras con reservas se
+      suspenden (sus reservas se anulan, pero quedan marcadas) y las demás se eliminan.
+    - Si la clase está **activa**, primero se reanudan las sesiones que se suspendieron
+      junto con ella (restaurando sus reservas) y luego se aplica lo siguiente.
+
     - Las sesiones futuras **sin reservas vigentes** se eliminan y se vuelven a
       programar con el horario, los días y el cupo actuales de la clase (o no se
       programan si la clase quedó inactiva).
@@ -136,6 +184,14 @@ def sincronizar_programacion(clase: Clase, dias: int = 7) -> dict:
       que nunca baja de las reservas ya confirmadas, y si aumentó se promueve la
       lista de espera.
     """
+    reanudadas = suspendidas = 0
+    if clase.activa:
+        for sesion in Sesion.objects.filter(
+            clase=clase, inicio__gt=timezone.now(), cancelada=True, cancelada_con_clase=True
+        ):
+            reanudar_sesion(sesion)
+            reanudadas += 1
+
     futuras = Sesion.objects.filter(clase=clase, inicio__gt=timezone.now(), cancelada=False)
     vigentes = [*Reserva.ESTADOS_CON_CUPO, Reserva.Estado.EN_ESPERA]
     ids_con_reservas = set(futuras.filter(reservas__estado__in=vigentes).values_list("id", flat=True))
@@ -144,6 +200,10 @@ def sincronizar_programacion(clase: Clase, dias: int = 7) -> dict:
     eliminadas = borrados.get(Sesion._meta.label, 0)
     actualizadas = 0
     for sesion in Sesion.objects.filter(id__in=ids_con_reservas):
+        if not clase.activa:
+            suspender_sesion(sesion, motivo=clase.motivo_suspension, por_clase=True)
+            suspendidas += 1
+            continue
         nuevo_cupo = max(clase.cupo_maximo, sesion.confirmadas)
         if nuevo_cupo != sesion.cupo_maximo:
             sesion.cupo_maximo = nuevo_cupo
@@ -151,7 +211,13 @@ def sincronizar_programacion(clase: Clase, dias: int = 7) -> dict:
             promover_lista_espera(sesion)
             actualizadas += 1
     creadas = generar_sesiones(dias, clases=[clase])
-    return {"programadas": creadas, "actualizadas": actualizadas, "eliminadas": eliminadas}
+    return {
+        "programadas": creadas,
+        "actualizadas": actualizadas,
+        "eliminadas": eliminadas,
+        "suspendidas": suspendidas,
+        "reanudadas": reanudadas,
+    }
 
 
 # ---------------------------------------------------------------------------

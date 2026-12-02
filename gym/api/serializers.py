@@ -208,8 +208,10 @@ class ClaseSerializer(ModelCleanMixin, serializers.ModelSerializer):
             "dias_legibles",
             "hora_inicio",
             "activa",
+            "motivo_suspension",
             "sesiones_proximas",
         ]
+        read_only_fields = ["motivo_suspension"]
 
     @extend_schema_field(OpenApiTypes.INT)
     def get_sesiones_proximas(self, obj):
@@ -252,11 +254,13 @@ class SesionSerializer(serializers.ModelSerializer):
             "fin",
             "cupo_maximo",
             "cancelada",
+            "motivo_cancelacion",
             "confirmadas",
             "en_espera",
             "cupos_disponibles",
             "mi_reserva",
         ]
+        read_only_fields = ["motivo_cancelacion"]
 
     @extend_schema_field(OpenApiTypes.INT)
     def get_confirmadas(self, obj):
@@ -361,3 +365,9 @@ class ResultadoAccesoSerializer(RegistroAccesoSerializer):
 
     class Meta(RegistroAccesoSerializer.Meta):
         fields = [*RegistroAccesoSerializer.Meta.fields, "membresia", "aforo"]
+
+
+class SuspenderSerializer(serializers.Serializer):
+    motivo = serializers.CharField(
+        required=False, allow_blank=True, max_length=120, help_text="Se muestra a los socios en la agenda."
+    )
