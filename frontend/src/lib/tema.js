@@ -83,7 +83,7 @@ const aLineal = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 const desdeLineal = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
 export function hexAOklch(hex) {
-  const n = parseInt(hex.slice(1), 16);
+  const n = Number.parseInt(hex.slice(1), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => aLineal(v / 255));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
@@ -119,7 +119,7 @@ export function oklchAHex(L, C, H) {
 /** Contraste WCAG entre dos colores hexadecimales (1 a 21). */
 export function contraste(hex1, hex2) {
   const lum = (hex) => {
-    const n = parseInt(hex.slice(1), 16);
+    const n = Number.parseInt(hex.slice(1), 16);
     const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => aLineal(v / 255));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
