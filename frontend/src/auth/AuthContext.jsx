@@ -7,6 +7,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(Boolean(client.tokens.access));
+  const [aviso, setAviso] = useState(null);
 
   const cargarPerfil = useCallback(async () => {
     const perfil = await client.api.get("/auth/me/");
@@ -33,6 +34,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(
     async (username, password) => {
       await client.login(username, password);
+      setAviso(null);
       return cargarPerfil();
     },
     [cargarPerfil],
@@ -51,6 +53,13 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  // Tras cancelar la suscripción el servidor ya revocó los tokens: basta con olvidarlos.
+  const cerrarSesionLocal = useCallback((mensaje = null) => {
+    client.tokens.clear();
+    setAviso(mensaje);
+    setUser(null);
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -59,10 +68,12 @@ export function AuthProvider({ children }) {
       registrar,
       logout,
       recargarPerfil: cargarPerfil,
+      cerrarSesionLocal,
+      aviso,
       esPersonal: user?.rol === "personal",
       esSocio: user?.rol === "socio",
     }),
-    [user, loading, login, registrar, logout, cargarPerfil],
+    [user, loading, login, registrar, logout, cargarPerfil, cerrarSesionLocal, aviso],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

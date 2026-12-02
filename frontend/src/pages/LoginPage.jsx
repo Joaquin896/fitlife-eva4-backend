@@ -10,7 +10,7 @@ import { Button, Field, Input } from "../components/ui";
 import { useNavegarAnimado } from "../lib/transiciones";
 
 export default function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, login, aviso } = useAuth();
   const navigate = useNavegarAnimado();
   const location = useLocation();
   const [form, setForm] = useState({ username: "", password: "" });
@@ -64,6 +64,9 @@ export default function LoginPage() {
             <p className="mt-1 text-sm text-gris-500">Ingresa con tu cuenta de recepción o de socio.</p>
           </div>
 
+          {aviso && !error && (
+            <div className="rounded-lg border border-gris-200 bg-gris-50 px-4 py-3 text-sm text-gris-700">{aviso}</div>
+          )}
           {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
           <Field label="Usuario">

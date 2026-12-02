@@ -1,5 +1,6 @@
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -8,11 +9,13 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
+from gym import services
 from gym.models import Plan
 
 from . import audit
 from .models import EventoSeguridad
 from .serializers import (
+    CancelarSuscripcionSerializer,
     LogoutSerializer,
     PerfilSerializer,
     PlanPublicoSerializer,
@@ -109,3 +112,34 @@ class RegistroView(APIView):
         audit.registrar(EventoSeguridad.Tipo.REGISTRO, request, usuario=usuario)
         refresh = TokenObtainSerializer.get_token(usuario)
         return Response({"access": str(refresh.access_token), "refresh": str(refresh)}, status=status.HTTP_201_CREATED)
+
+
+class CancelarSuscripcionView(APIView):
+    """El propio socio se da de baja del centro. Pide su contraseña para confirmar."""
+
+    permission_classes = [IsAuthenticated]
+    # Comparte el límite del login: evita adivinar la contraseña por esta vía.
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "login"
+
+    @extend_schema(
+        tags=["auth"],
+        summary="Cancelar mi suscripción (socio)",
+        description=(
+            "Hace lo mismo que la desvinculación de recepción, pero la pide el propio socio: la cuenta queda "
+            "inactiva y sus sesiones se revocan, se cancelan sus reservas futuras y terminan sus membresías "
+            "vigentes. El historial se conserva y recepción puede reincorporarlo."
+        ),
+        request=CancelarSuscripcionSerializer,
+        responses={200: OpenApiResponse(description="`reservas_canceladas` y `membresias_terminadas`.")},
+    )
+    def post(self, request):
+        socio = getattr(request.user, "socio", None)
+        if socio is None:
+            raise PermissionDenied("Sólo un socio puede cancelar su propia suscripción.")
+        serializer = CancelarSuscripcionSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        motivo = serializer.validated_data.get("motivo", "").strip()
+        texto = f"Cancelada por el socio: {motivo}" if motivo else "Cancelada por el socio."
+        resumen = services.desvincular_socio(socio, texto, request.user)
+        return Response(resumen)

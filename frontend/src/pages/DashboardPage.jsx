@@ -1,12 +1,13 @@
-import { AlertTriangle, ArrowRightLeft, CalendarClock, DoorOpen, Gauge, LogIn, ShieldX, Timer, Users } from "lucide-react";
+import { AlertTriangle, ArrowRightLeft, CalendarClock, DoorOpen, Gauge, LogIn, LogOut, ShieldX, Timer, Users } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { LinkAnimado } from "../components/LinkAnimado";
 import PlanCards from "../components/PlanCards";
 import { useToast } from "../components/Toast";
-import { Badge, Button, Card, EmptyState, ErrorBanner, EstadoBadge, Modal, PageHeader, Spinner, Table } from "../components/ui";
+import { Badge, Button, Card, EmptyState, ErrorBanner, EstadoBadge, Field, Input, Modal, PageHeader, Spinner, Table } from "../components/ui";
 import { formatCLP, formatFecha } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
@@ -215,11 +216,98 @@ function CambiarPlan({ actual, proxima, onClose }) {
   );
 }
 
+function CancelarSuscripcion({ membresia, onClose }) {
+  const { cerrarSesionLocal } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ password: "", motivo: "" });
+  const [errores, setErrores] = useState({});
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const diasPagados = membresia?.esta_pagada && membresia.estado === "ACTIVA" ? membresia.dias_restantes : 0;
+
+  const confirmar = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setErrores({});
+    setError(null);
+    try {
+      await api.post("/auth/cancelar-suscripcion/", form);
+      cerrarSesionLocal("Tu suscripción fue cancelada. Si quieres volver, acércate a recepción y te reincorporamos.");
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setErrores(err.errors || {});
+      if (!Object.keys(err.errors || {}).length) setError(err.friendly);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      title="Cancelar mi suscripción"
+      description="Dejarás de ser socio de FitLife."
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Volver
+          </Button>
+          <Button type="submit" form="cancelar-form" variant="danger" icon={LogOut} loading={saving}>
+            Cancelar suscripción
+          </Button>
+        </>
+      }
+    >
+      <form id="cancelar-form" method="post" onSubmit={confirmar} className="space-y-4">
+        <ul className="space-y-1.5 rounded-lg border border-gris-200 bg-gris-50 p-4 text-sm text-gris-700">
+          <li>• Tu cuenta se cierra y ya no podrás iniciar sesión.</li>
+          <li>• Se cancelan tus reservas de clases futuras.</li>
+          <li>• Tu membresía termina hoy y tu QR deja de abrir el torniquete.</li>
+          <li>• Tu historial de pagos y accesos se conserva.</li>
+        </ul>
+        {diasPagados > 0 && (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Aún te quedan <strong>{diasPagados} días pagados</strong> que vas a perder. Si corresponde un reembolso,
+            gestiónalo en recepción.
+          </p>
+        )}
+        {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+        <Field label="Motivo (opcional)" error={errores.motivo}>
+          {(id) => (
+            <Input
+              id={id}
+              maxLength={150}
+              placeholder="Ej.: me cambio de ciudad"
+              value={form.motivo}
+              onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field label="Tu contraseña" error={errores.password} hint="La pedimos para confirmar que eres tú.">
+          {(id) => (
+            <Input
+              id={id}
+              type="password"
+              autoComplete="current-password"
+              required
+              value={form.password}
+              invalid={Boolean(errores.password)}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          )}
+        </Field>
+      </form>
+    </Modal>
+  );
+}
+
 function PanelSocio() {
   const { user } = useAuth();
   const m = user.membresia;
   const proxima = user.membresia_proxima;
   const [cambiando, setCambiando] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
   const congelada = m?.estado === "CONGELADA";
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -301,9 +389,17 @@ function PanelSocio() {
           <LinkAnimado to="/recursos" className="rounded-lg border border-gris-200 px-4 py-3 font-medium hover:border-marca-300 hover:bg-marca-50">
             Reglamento y documentos →
           </LinkAnimado>
+          <button
+            type="button"
+            onClick={() => setCancelando(true)}
+            className="mt-2 rounded-lg px-4 py-2 text-left text-sm text-red-600 transition hover:bg-red-50"
+          >
+            Cancelar mi suscripción
+          </button>
         </div>
       </Card>
       {cambiando && <CambiarPlan actual={m} proxima={proxima} onClose={() => setCambiando(false)} />}
+      {cancelando && <CancelarSuscripcion membresia={m} onClose={() => setCancelando(false)} />}
     </div>
   );
 }

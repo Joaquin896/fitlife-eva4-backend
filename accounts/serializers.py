@@ -45,6 +45,18 @@ class LogoutSerializer(serializers.Serializer):
     refresh = serializers.CharField(help_text="Refresh token a revocar.")
 
 
+class CancelarSuscripcionSerializer(serializers.Serializer):
+    password = serializers.CharField(
+        write_only=True, style={"input_type": "password"}, help_text="Contraseña actual, para confirmar."
+    )
+    motivo = serializers.CharField(max_length=150, required=False, allow_blank=True)
+
+    def validate_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("La contraseña no es correcta.")
+        return value
+
+
 class PerfilSerializer(serializers.Serializer):
     username = serializers.CharField()
     nombre = serializers.CharField()

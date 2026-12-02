@@ -12,6 +12,7 @@ puede explorar en `/api/v1/docs/` (Swagger UI) o `/api/v1/redoc/`.
 | POST | `/auth/logout/` | Revoca el refresh token (lista negra). Responde `205`. |
 | GET | `/auth/me/` | Usuario autenticado, rol (`personal`, `socio`) y membresía vigente. |
 | GET | `/auth/registro/` | **Público.** Planes activos que se pueden elegir al registrarse (`id`, `nombre`, `descripcion`, `precio`, `duracion_dias`). |
+| POST | `/auth/cancelar-suscripcion/` | **Socio.** Se da de baja con `password` (obligatoria) y `motivo` (opcional): misma lógica que «Desvincular socios». Comparte el límite de 10 intentos por minuto del login. |
 | POST | `/auth/registro/` | **Público.** Registro de socios: crea el usuario (grupo `Socio`), el perfil y la membresía del plan elegido, y devuelve `access` y `refresh`. Limitado a 10 registros por hora por IP. |
 
 ### Registro de socios
