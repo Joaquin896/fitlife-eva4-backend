@@ -28,7 +28,7 @@ Las rutas protegidas esperan `Authorization: Bearer <access>`. Sin token la resp
 | Recurso | Rutas | Lectura | Escritura |
 |---|---|---|---|
 | Planes | `/planes/`, `/planes/{id}/` | Autenticado (socios sólo ven activos) | Personal |
-| Socios | `/socios/`, `/socios/{id}/` | Personal | Personal |
+| Socios | `/socios/`, `/socios/{id}/`, `…/desvincular/`, `…/reincorporar/` | Personal | Personal |
 | Membresías | `/membresias/`, `/membresias/{id}/`, `…/congelar/`, `…/descongelar/` | Personal; socio sólo las propias | Personal |
 | Pagos | `/pagos/`, `/pagos/{id}/` | Personal | Personal |
 | Clases | `/clases/`, `/clases/{id}/` | Autenticado | Personal |
@@ -36,6 +36,21 @@ Las rutas protegidas esperan `Authorization: Bearer <access>`. Sin token la resp
 | Reservas | `/reservas/`, `/reservas/{id}/`, `…/cancelar/` | Personal; socio sólo las propias | Crear y cancelar |
 | Accesos | `/accesos/`, `/acceso/validar/`, `/aforo/` | Personal | Personal |
 | Sistema | `/salud/` (público), `/recursos/` | — | — |
+
+### Desvincular socios
+
+`POST /socios/{id}/desvincular/` con `{"motivo": "..."}` (obligatorio) saca al socio del centro **sin borrar
+su historial**:
+
+- la cuenta queda inactiva: no puede iniciar sesión y sus refresh tokens pasan a la lista negra;
+- sus reservas futuras se cancelan y el cupo pasa al primero de la lista de espera;
+- sus membresías vigentes terminan (quedan `VENCIDA`, con una nota en `observaciones`);
+- el QR deja de permitir la entrada (motivo «Socio desvinculado de FitLife.»); la salida sigue funcionando;
+- no se le pueden crear membresías ni reservas mientras siga desvinculado.
+
+Responde el socio actualizado (`activo: false`, `desvinculado_el`, `motivo_desvinculacion`, `desvinculado_por`)
+junto con `reservas_canceladas` y `membresias_terminadas`. `POST /socios/{id}/reincorporar/` reactiva la cuenta;
+para volver a entrar necesita una membresía nueva. El listado acepta `?activo=true|false`.
 
 ### Clases y sesiones
 

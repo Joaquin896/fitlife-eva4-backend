@@ -21,6 +21,8 @@ from .models import Clase, Instalacion, Membresia, RegistroAcceso, Reserva, Sesi
 # Reservas con cupos y lista de espera
 # ---------------------------------------------------------------------------
 def verificar_membresia_para_reserva(socio: Socio, sesion: Sesion) -> None:
+    if not socio.activo:
+        raise ValidationError("El socio está desvinculado del centro.")
     Membresia.actualizar_vencidas()
     m = socio.membresia_actual()
     if m is None:
@@ -290,7 +292,9 @@ def validar_acceso(codigo: str, tipo: str = "AUTO", usuario=None) -> RegistroAcc
             motivo = "El socio no registra ingreso hoy."
     else:
         m = socio.membresia_actual()
-        if dentro:
+        if not socio.activo:
+            motivo = "Socio desvinculado de FitLife."
+        elif dentro:
             motivo = "El socio ya se encuentra dentro (anti-passback)."
         elif m is None:
             motivo = "Sin membresía registrada."
@@ -404,3 +408,77 @@ def resumen_aforo() -> dict:
             for s in sesiones_hoy
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# Desvinculación de socios
+# ---------------------------------------------------------------------------
+@transaction.atomic
+def desvincular_socio(socio: Socio, motivo: str, usuario=None) -> dict:
+    """Desvincula al socio del centro sin borrar su historial.
+
+    * La cuenta queda inactiva (no puede iniciar sesión) y sus sesiones abiertas
+      se revocan poniendo sus refresh tokens en la lista negra.
+    * Sus reservas futuras se cancelan, liberando cupos para la lista de espera.
+    * Sus membresías vigentes o futuras terminan hoy (quedan VENCIDAS).
+    * El QR deja de permitir la entrada; la salida sigue registrándose.
+    """
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+    from . import cambios
+
+    socio = Socio.objects.select_for_update().select_related("usuario").get(pk=socio.pk)
+    if not socio.activo:
+        raise ValidationError("El socio ya estaba desvinculado.")
+    motivo = (motivo or "").strip()
+    if not motivo:
+        raise ValidationError({"motivo": "Indica el motivo de la desvinculación."})
+
+    ahora, hoy = timezone.now(), timezone.localdate()
+    socio.activo = False
+    socio.desvinculado_el = ahora
+    socio.motivo_desvinculacion = motivo[:200]
+    socio.desvinculado_por = usuario if (usuario and usuario.is_authenticated) else None
+    socio.save(update_fields=["activo", "desvinculado_el", "motivo_desvinculacion", "desvinculado_por"])
+
+    socio.usuario.is_active = False
+    socio.usuario.save(update_fields=["is_active"])
+    for token in OutstandingToken.objects.filter(user=socio.usuario):
+        BlacklistedToken.objects.get_or_create(token=token)
+
+    reservas = list(
+        socio.reservas.filter(
+            estado__in=[Reserva.Estado.CONFIRMADA, Reserva.Estado.EN_ESPERA], sesion__inicio__gt=ahora
+        ).select_related("sesion")
+    )
+    for reserva in reservas:
+        cancelar_reserva(reserva)
+
+    nota = f"Terminada por desvinculación el {hoy:%d-%m-%Y}."
+    vigentes = list(socio.membresias.filter(fecha_fin__gte=hoy))
+    for m in vigentes:
+        # update() evita que save() la vuelva a marcar ACTIVA por tener fecha de término futura.
+        Membresia.objects.filter(pk=m.pk).update(
+            fecha_fin=max(m.fecha_inicio, hoy - timedelta(days=1)),
+            estado=Membresia.Estado.VENCIDA,
+            congelada_desde=None,
+            observaciones=(f"{m.observaciones} · {nota}" if m.observaciones else nota)[:200],
+        )
+    cambios.marcar("membresias", "socios")
+    return {"reservas_canceladas": len(reservas), "membresias_terminadas": len(vigentes)}
+
+
+@transaction.atomic
+def reincorporar_socio(socio: Socio) -> Socio:
+    """Reactiva la cuenta de un socio desvinculado. Para volver a entrar necesita una membresía nueva."""
+    socio = Socio.objects.select_for_update().select_related("usuario").get(pk=socio.pk)
+    if socio.activo:
+        raise ValidationError("El socio no está desvinculado.")
+    socio.activo = True
+    socio.desvinculado_el = None
+    socio.motivo_desvinculacion = ""
+    socio.desvinculado_por = None
+    socio.save(update_fields=["activo", "desvinculado_el", "motivo_desvinculacion", "desvinculado_por"])
+    socio.usuario.is_active = True
+    socio.usuario.save(update_fields=["is_active"])
+    return socio

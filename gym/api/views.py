@@ -25,6 +25,7 @@ from . import filters
 from .serializers import (
     AparienciaSerializer,
     ClaseSerializer,
+    DesvincularSerializer,
     MembresiaSerializer,
     PagoSerializer,
     PlanSerializer,
@@ -32,6 +33,7 @@ from .serializers import (
     ReservarSerializer,
     ReservaSerializer,
     ResultadoAccesoSerializer,
+    ResultadoDesvinculacionSerializer,
     SesionSerializer,
     SocioSerializer,
     SuspenderSerializer,
@@ -93,10 +95,34 @@ class SocioViewSet(viewsets.ModelViewSet):
     ordering = ["usuario__last_name", "usuario__first_name"]
 
     def get_queryset(self):
-        return Socio.objects.select_related("usuario")
+        return Socio.objects.select_related("usuario", "desvinculado_por")
 
     def perform_destroy(self, instance):
         instance.usuario.delete()  # el perfil Socio se elimina en cascada
+
+    @extend_schema(
+        tags=["socios"],
+        summary="Desvincular socio",
+        description=(
+            "Desactiva la cuenta y revoca sus sesiones, cancela sus reservas futuras y termina sus membresías "
+            "vigentes. El historial (pagos, accesos) se conserva."
+        ),
+        request=DesvincularSerializer,
+        responses=ResultadoDesvinculacionSerializer,
+    )
+    @action(detail=True, methods=["post"])
+    def desvincular(self, request, pk=None):
+        serializer = DesvincularSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        resumen = services.desvincular_socio(self.get_object(), serializer.validated_data["motivo"], request.user)
+        socio = self.get_queryset().get(pk=pk)
+        return Response(ResultadoDesvinculacionSerializer({"socio": socio, **resumen}).data)
+
+    @extend_schema(tags=["socios"], summary="Reincorporar socio", request=None, responses=SocioSerializer)
+    @action(detail=True, methods=["post"])
+    def reincorporar(self, request, pk=None):
+        services.reincorporar_socio(self.get_object())
+        return Response(SocioSerializer(self.get_queryset().get(pk=pk)).data)
 
 
 # --------------------------------------------------------------------------- #

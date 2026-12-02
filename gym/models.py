@@ -82,6 +82,14 @@ class Socio(models.Model):
         help_text="Identificador único codificado en el QR de acceso.",
     )
     creado = models.DateTimeField(auto_now_add=True)
+    activo = models.BooleanField(
+        default=True, help_text="Se desactiva al desvincular al socio; su historial se conserva."
+    )
+    desvinculado_el = models.DateTimeField(null=True, blank=True, editable=False)
+    motivo_desvinculacion = models.CharField(max_length=200, blank=True)
+    desvinculado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False
+    )
 
     class Meta:
         ordering = ["usuario__last_name", "usuario__first_name"]
@@ -159,6 +167,10 @@ class Membresia(models.Model):
                 raise ValidationError("El socio ya tiene una membresía que se superpone con esas fechas.")
         if self.plan_id and not self.pk and not self.plan.activo:
             raise ValidationError({"plan": "El plan seleccionado no está activo."})
+        if self.socio_id and not self.pk and not self.socio.activo:
+            raise ValidationError(
+                {"socio": "El socio está desvinculado; reincorpóralo antes de asignarle una membresía."}
+            )
 
     def save(self, *args, **kwargs):
         if self.fecha_fin is None:

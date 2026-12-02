@@ -102,15 +102,33 @@ class EstadoMembresiaFilter(admin.SimpleListFilter):
 @admin.register(Socio)
 class SocioAdmin(admin.ModelAdmin):
     list_display = ("nombre_completo", "rut", "email", "telefono", "estado_membresia", "creado")
-    list_filter = (EstadoMembresiaFilter, "creado")
+    list_filter = ("activo", EstadoMembresiaFilter, "creado")
     search_fields = ("rut", "usuario__username", "usuario__first_name", "usuario__last_name", "usuario__email")
-    readonly_fields = ("codigo_qr", "vista_qr", "creado")
+    readonly_fields = (
+        "codigo_qr",
+        "vista_qr",
+        "creado",
+        "activo",
+        "desvinculado_el",
+        "motivo_desvinculacion",
+        "desvinculado_por",
+    )
     autocomplete_fields = ("usuario",)
     inlines = [MembresiaInline]
     list_select_related = ("usuario",)
     fieldsets = (
         ("Datos personales", {"fields": ("usuario", "rut", "telefono", "fecha_nacimiento")}),
         ("Acceso", {"fields": ("codigo_qr", "vista_qr")}),
+        (
+            "Vínculo con el centro",
+            {
+                "fields": ("activo", "desvinculado_el", "motivo_desvinculacion", "desvinculado_por"),
+                "description": (
+                    "Se desvincula o reincorpora desde la aplicación (Socios), que además cancela reservas "
+                    "y termina membresías."
+                ),
+            },
+        ),
         ("Auditoría", {"fields": ("creado",), "classes": ("collapse",)}),
     )
     actions = ["regenerar_qr"]

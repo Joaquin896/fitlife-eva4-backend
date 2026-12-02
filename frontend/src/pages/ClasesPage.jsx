@@ -290,7 +290,7 @@ function SuspenderModal({ titulo, descripcion, aviso, ruta, onClose, onSaved, me
 
 function ReservarParaSocio({ sesion, onClose, onSaved }) {
   const toast = useToast();
-  const socios = useApi("/socios/", { page_size: 100 });
+  const socios = useApi("/socios/", { page_size: 100, activo: true });
   const [socio, setSocio] = useState("");
   const [saving, setSaving] = useState(false);
 

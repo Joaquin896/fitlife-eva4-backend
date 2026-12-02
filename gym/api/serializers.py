@@ -62,6 +62,7 @@ class SocioSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=False, style={"input_type": "password"})
     nombre = serializers.CharField(read_only=True)
     estado_membresia = serializers.SerializerMethodField()
+    desvinculado_por = serializers.CharField(source="desvinculado_por.get_full_name", read_only=True, default=None)
 
     class Meta:
         model = Socio
@@ -79,8 +80,12 @@ class SocioSerializer(serializers.ModelSerializer):
             "codigo_qr",
             "estado_membresia",
             "creado",
+            "activo",
+            "desvinculado_el",
+            "motivo_desvinculacion",
+            "desvinculado_por",
         ]
-        read_only_fields = ["codigo_qr", "creado"]
+        read_only_fields = ["codigo_qr", "creado", "activo", "desvinculado_el", "motivo_desvinculacion"]
 
     @extend_schema_field(serializers.ChoiceField(choices=Membresia.Estado.choices, allow_null=True))
     def get_estado_membresia(self, obj):
@@ -126,6 +131,16 @@ class SocioSerializer(serializers.ModelSerializer):
             instance.usuario.set_password(password)
         instance.usuario.save()
         return super().update(instance, validated_data)
+
+
+class DesvincularSerializer(serializers.Serializer):
+    motivo = serializers.CharField(max_length=200, help_text="Por qué se desvincula al socio (queda registrado).")
+
+
+class ResultadoDesvinculacionSerializer(serializers.Serializer):
+    socio = SocioSerializer()
+    reservas_canceladas = serializers.IntegerField()
+    membresias_terminadas = serializers.IntegerField()
 
 
 # --------------------------------------------------------------------------- #

@@ -26,6 +26,7 @@ class PlanFilter(filters.FilterSet):
 
 
 class SocioFilter(filters.FilterSet):
+    activo = filters.BooleanFilter(label="Vigente (true) o desvinculado (false)")
     estado_membresia = filters.ChoiceFilter(
         choices=Membresia.Estado.choices, method="filtrar_estado", label="Estado de la membresía vigente"
     )

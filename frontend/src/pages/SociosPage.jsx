@@ -1,11 +1,13 @@
-import { Search, UserPlus, Users } from "lucide-react";
+import { Search, UserCheck, UserPlus, UserX, Users } from "lucide-react";
 import { useState } from "react";
 
 import { api } from "../api/client";
 import { useToast } from "../components/Toast";
 import {
+  Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   ErrorBanner,
   EstadoBadge,
@@ -18,7 +20,7 @@ import {
   Spinner,
   Table,
 } from "../components/ui";
-import { formatFecha } from "../lib/format";
+import { formatFecha, formatFechaHora } from "../lib/format";
 import { useApi, useDebounced } from "../lib/useApi";
 
 const CAMPOS = [
@@ -92,13 +94,109 @@ function NuevoSocio({ onClose, onSaved }) {
   );
 }
 
+const CONSECUENCIAS = [
+  "No podrá volver a iniciar sesión y se cierran sus sesiones abiertas.",
+  "Se cancelan sus reservas futuras y el cupo pasa a la lista de espera.",
+  "Su membresía vigente termina hoy y su QR ya no abre el torniquete.",
+  "Su historial de pagos, membresías y accesos se conserva.",
+];
+
+function Desvincular({ socio, onClose, onSaved }) {
+  const toast = useToast();
+  const [motivo, setMotivo] = useState("");
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  const confirmar = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const r = await api.post(`/socios/${socio.id}/desvincular/`, { motivo: motivo.trim() });
+      const extra = [
+        r.reservas_canceladas && `${r.reservas_canceladas} reserva(s) cancelada(s)`,
+        r.membresias_terminadas && `${r.membresias_terminadas} membresía(s) terminada(s)`,
+      ].filter(Boolean);
+      toast.success(`${socio.nombre} fue desvinculado${extra.length ? `: ${extra.join(", ")}` : ""}.`);
+      onSaved();
+    } catch (err) {
+      setError(err.errors?.motivo || err.friendly);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      title={`Desvincular a ${socio.nombre}`}
+      description="El socio deja de pertenecer al centro."
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" form="desvincular-form" variant="danger" icon={UserX} loading={saving}>
+            Desvincular
+          </Button>
+        </>
+      }
+    >
+      <form id="desvincular-form" method="post" onSubmit={confirmar} className="space-y-4">
+        <ul className="space-y-1.5 rounded-lg border border-gris-200 bg-gris-50 p-4 text-sm text-gris-700">
+          {CONSECUENCIAS.map((c) => (
+            <li key={c} className="flex gap-2">
+              <span className="text-gris-400">•</span>
+              {c}
+            </li>
+          ))}
+        </ul>
+        <Field label="Motivo" error={error} hint="Queda registrado junto con quién lo desvinculó.">
+          {(id) => (
+            <Input
+              id={id}
+              required
+              maxLength={200}
+              autoFocus
+              placeholder="Ej.: se cambió de ciudad, término de contrato…"
+              value={motivo}
+              invalid={Boolean(error)}
+              onChange={(e) => setMotivo(e.target.value)}
+            />
+          )}
+        </Field>
+      </form>
+    </Modal>
+  );
+}
+
 export default function SociosPage() {
   const [busqueda, setBusqueda] = useState("");
   const [estado, setEstado] = useState("");
+  const [vinculo, setVinculo] = useState("true");
   const [page, setPage] = useState(1);
   const [creando, setCreando] = useState(false);
+  const [desvinculando, setDesvinculando] = useState(null);
+  const [reincorporando, setReincorporando] = useState(null);
+  const [procesando, setProcesando] = useState(false);
+  const toast = useToast();
   const search = useDebounced(busqueda);
-  const { data, error, loading, reload } = useApi("/socios/", { search, estado_membresia: estado, page });
+  const { data, error, loading, reload } = useApi("/socios/", { search, estado_membresia: estado, activo: vinculo, page });
+
+  const reincorporar = async () => {
+    setProcesando(true);
+    try {
+      await api.post(`/socios/${reincorporando.id}/reincorporar/`);
+      toast.success(`${reincorporando.nombre} fue reincorporado. Asígnale una membresía para que pueda entrar.`);
+      setReincorporando(null);
+      reload();
+    } catch (err) {
+      toast.error(err.friendly);
+    } finally {
+      setProcesando(false);
+    }
+  };
 
   return (
     <>
@@ -122,6 +220,19 @@ export default function SociosPage() {
               }}
             />
           </div>
+          <Select
+            className="sm:w-44"
+            value={vinculo}
+            onChange={(e) => {
+              setVinculo(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Vínculo con el centro"
+          >
+            <option value="true">Socios vigentes</option>
+            <option value="false">Desvinculados</option>
+            <option value="">Todos</option>
+          </Select>
           <Select className="sm:w-52" value={estado} onChange={(e) => setEstado(e.target.value)} aria-label="Estado de membresía">
             <option value="">Todas las membresías</option>
             <option value="ACTIVA">Activa</option>
@@ -154,14 +265,94 @@ export default function SociosPage() {
                 },
                 { key: "rut", header: "RUT" },
                 { key: "telefono", header: "Teléfono", render: (s) => s.telefono || "—" },
-                { key: "estado", header: "Membresía", render: (s) => <EstadoBadge estado={s.estado_membresia} /> },
-                { key: "creado", header: "Alta", render: (s) => formatFecha(s.creado) },
+                {
+                  key: "estado",
+                  header: "Membresía",
+                  render: (s) =>
+                    s.activo ? (
+                      <EstadoBadge estado={s.estado_membresia} />
+                    ) : (
+                      <span
+                        title={`${s.motivo_desvinculacion} · ${formatFechaHora(s.desvinculado_el)}${
+                          s.desvinculado_por ? ` · ${s.desvinculado_por}` : ""
+                        }`}
+                      >
+                        <Badge tone="red">Desvinculado</Badge>
+                      </span>
+                    ),
+                },
+                {
+                  key: "creado",
+                  header: "Alta",
+                  render: (s) =>
+                    s.activo ? (
+                      formatFecha(s.creado)
+                    ) : (
+                      <div>
+                        <p>{formatFecha(s.creado)}</p>
+                        <p className="max-w-48 truncate text-xs text-gris-500" title={s.motivo_desvinculacion}>
+                          Baja {formatFecha(s.desvinculado_el)}: {s.motivo_desvinculacion}
+                        </p>
+                      </div>
+                    ),
+                },
+                {
+                  key: "acciones",
+                  header: "",
+                  render: (s) => (
+                    <div className="flex justify-end">
+                      {s.activo ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={UserX}
+                          title={`Desvincular a ${s.nombre}`}
+                          aria-label={`Desvincular a ${s.nombre}`}
+                          onClick={() => setDesvinculando(s)}
+                        >
+                          <span className="hidden xl:inline">Desvincular</span>
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={UserCheck}
+                          title={`Reincorporar a ${s.nombre}`}
+                          aria-label={`Reincorporar a ${s.nombre}`}
+                          onClick={() => setReincorporando(s)}
+                        >
+                          <span className="hidden xl:inline">Reincorporar</span>
+                        </Button>
+                      )}
+                    </div>
+                  ),
+                },
               ]}
             />
             <Pagination page={page} count={data?.count} onPage={setPage} />
           </>
         )}
       </Card>
+      {desvinculando && (
+        <Desvincular
+          socio={desvinculando}
+          onClose={() => setDesvinculando(null)}
+          onSaved={() => {
+            setDesvinculando(null);
+            reload();
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={Boolean(reincorporando)}
+        title={`Reincorporar a ${reincorporando?.nombre ?? ""}`}
+        message="Podrá volver a iniciar sesión. Para entrar al gimnasio necesitará una membresía nueva."
+        confirmLabel="Reincorporar"
+        variant="primary"
+        loading={procesando}
+        onConfirm={reincorporar}
+        onClose={() => setReincorporando(null)}
+      />
       {creando && (
         <NuevoSocio
           onClose={() => setCreando(false)}
