@@ -148,7 +148,7 @@ function ClaseForm({ clase, onClose, onSaved }) {
           )}
         </Field>
         <div className="sm:col-span-2">
-          <p className="mb-1.5 text-sm font-medium text-slate-700">Días en que se dicta</p>
+          <p className="mb-1.5 text-sm font-medium text-gris-700">Días en que se dicta</p>
           <div className="flex flex-wrap gap-2">
             {DIAS.map((nombre, d) => (
               <button
@@ -157,7 +157,7 @@ function ClaseForm({ clase, onClose, onSaved }) {
                 onClick={() => alternarDia(d)}
                 aria-pressed={dias.includes(d)}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium ring-1 ring-inset transition ${
-                  dias.includes(d) ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white text-slate-600 ring-slate-300 hover:bg-slate-50"
+                  dias.includes(d) ? "bg-marca-600 text-white ring-marca-600" : "bg-superficie text-gris-600 ring-gris-300 hover:bg-gris-50"
                 }`}
               >
                 {nombre}
@@ -174,17 +174,17 @@ function ClaseForm({ clase, onClose, onSaved }) {
                 rows={2}
                 value={form.descripcion}
                 onChange={set("descripcion")}
-                className="block w-full rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                className="block w-full rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-gris-300 focus:ring-2 focus:ring-marca-500 focus:outline-none"
               />
             )}
           </Field>
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
-          <input type="checkbox" checked={form.activa} onChange={set("activa")} className="size-4 rounded border-slate-300 text-emerald-600" />
+        <label className="flex items-center gap-2 text-sm text-gris-700 sm:col-span-2">
+          <input type="checkbox" checked={form.activa} onChange={set("activa")} className="size-4 rounded border-gris-300 text-marca-600" />
           Clase activa (aparece en la agenda de los socios)
         </label>
         {clase && (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500 sm:col-span-2">
+          <p className="rounded-lg bg-gris-50 px-3 py-2 text-xs text-gris-500 sm:col-span-2">
             Las sesiones que ya tienen reservas conservan su horario; sólo se ajusta su cupo, que nunca queda bajo las
             reservas confirmadas.
           </p>
@@ -352,11 +352,11 @@ function SesionCard({ sesion, esSocio, esPersonal, onReservar, reservando, onAcc
   const llena = sesion.cupos_disponibles === 0;
   const cancelada = sesion.cancelada;
   return (
-    <div className={`flex flex-col rounded-xl border bg-white p-4 shadow-xs ${cancelada ? "border-slate-200 opacity-70" : "border-slate-200"}`}>
+    <div className={`flex flex-col rounded-xl border bg-superficie p-4 shadow-xs ${cancelada ? "border-gris-200 opacity-70" : "border-gris-200"}`}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className={`font-semibold text-slate-900 ${cancelada ? "line-through" : ""}`}>{sesion.clase_nombre}</p>
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+          <p className={`font-semibold text-gris-900 ${cancelada ? "line-through" : ""}`}>{sesion.clase_nombre}</p>
+          <p className="mt-0.5 flex items-center gap-1 text-xs text-gris-500">
             <UserRound className="size-3.5" /> {sesion.instructor}
           </p>
         </div>
@@ -368,7 +368,7 @@ function SesionCard({ sesion, esSocio, esPersonal, onReservar, reservando, onAcc
           llena && <Badge tone="amber">Lista de espera</Badge>
         )}
       </div>
-      <div className="mt-3 flex gap-4 text-xs text-slate-600">
+      <div className="mt-3 flex gap-4 text-xs text-gris-600">
         <span className="flex items-center gap-1">
           <Clock className="size-3.5" /> {formatHora(sesion.inicio)} – {formatHora(sesion.fin)}
         </span>
@@ -377,14 +377,14 @@ function SesionCard({ sesion, esSocio, esPersonal, onReservar, reservando, onAcc
         </span>
       </div>
       <div className="mt-3">
-        <div className="flex justify-between text-xs text-slate-500">
+        <div className="flex justify-between text-xs text-gris-500">
           <span>
             {sesion.confirmadas}/{sesion.cupo_maximo} cupos
           </span>
           {sesion.en_espera > 0 && <span>{sesion.en_espera} en espera</span>}
         </div>
-        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
-          <div className={`h-full rounded-full ${llena ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${ocupacion}%` }} />
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gris-100">
+          <div className={`h-full rounded-full ${llena ? "bg-amber-500" : "bg-marca-500"}`} style={{ width: `${ocupacion}%` }} />
         </div>
       </div>
       {cancelada && (
@@ -401,7 +401,7 @@ function SesionCard({ sesion, esSocio, esPersonal, onReservar, reservando, onAcc
         <p className="mt-3 text-xs text-amber-700">Posición {sesion.mi_reserva.posicion_espera} en la lista de espera</p>
       )}
       {esPersonal && !cancelada && (
-        <div className="mt-4 flex flex-wrap gap-1 border-t border-slate-100 pt-3">
+        <div className="mt-4 flex flex-wrap gap-1 border-t border-gris-100 pt-3">
           <Button size="sm" variant="ghost" icon={UserPlus} onClick={() => onAccion("reservar", sesion)}>
             Reservar
           </Button>
@@ -414,7 +414,7 @@ function SesionCard({ sesion, esSocio, esPersonal, onReservar, reservando, onAcc
         </div>
       )}
       {esPersonal && cancelada && new Date(sesion.inicio) > new Date() && (
-        <div className="mt-3 border-t border-slate-100 pt-3">
+        <div className="mt-3 border-t border-gris-100 pt-3">
           <Button size="sm" variant="secondary" icon={PlayCircle} onClick={() => onAccion("reanudar", sesion)}>
             Reanudar sesión
           </Button>
@@ -511,7 +511,7 @@ function Agenda({ esSocio, esPersonal }) {
           ) : (
             porDia.map(([dia, items]) => (
               <section key={dia}>
-                <h2 className="mb-3 text-sm font-semibold text-slate-700 first-letter:uppercase">{formatDia(dia)}</h2>
+                <h2 className="mb-3 text-sm font-semibold text-gris-700 first-letter:uppercase">{formatDia(dia)}</h2>
                 <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
                   {items.map((s) => (
                     <SesionCard
@@ -540,8 +540,8 @@ function Agenda({ esSocio, esPersonal }) {
                 header: "Clase",
                 render: (r) => (
                   <div>
-                    <p className="font-medium text-slate-900">{r.clase_nombre}</p>
-                    <p className="text-xs text-slate-500">{esPersonal ? `${r.socio_nombre} · ${formatFechaHora(r.inicio)}` : formatFechaHora(r.inicio)}</p>
+                    <p className="font-medium text-gris-900">{r.clase_nombre}</p>
+                    <p className="text-xs text-gris-500">{esPersonal ? `${r.socio_nombre} · ${formatFechaHora(r.inicio)}` : formatFechaHora(r.inicio)}</p>
                   </div>
                 ),
               },
@@ -639,8 +639,8 @@ function GestionClases() {
       header: "Clase",
       render: (c) => (
         <div>
-          <p className="font-medium text-slate-900">{c.nombre}</p>
-          <p className="text-xs text-slate-500">
+          <p className="font-medium text-gris-900">{c.nombre}</p>
+          <p className="text-xs text-gris-500">
             {c.instructor} · {c.sala}
           </p>
         </div>
@@ -652,7 +652,7 @@ function GestionClases() {
       render: (c) => (
         <div>
           <p>{c.dias_legibles}</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-gris-500">
             {c.hora_inicio.slice(0, 5)} · {c.duracion_minutos} min
           </p>
         </div>
@@ -669,7 +669,7 @@ function GestionClases() {
         ) : (
           <div className="max-w-[12rem]">
             <Badge tone="amber">Suspendida</Badge>
-            {c.motivo_suspension && <p className="mt-1 truncate text-xs text-slate-500" title={c.motivo_suspension}>{c.motivo_suspension}</p>}
+            {c.motivo_suspension && <p className="mt-1 truncate text-xs text-gris-500" title={c.motivo_suspension}>{c.motivo_suspension}</p>}
           </div>
         ),
     },
@@ -773,7 +773,7 @@ export default function ClasesPage() {
         }
       />
       {esPersonal && (
-        <div className="mb-6 inline-flex rounded-lg bg-slate-100 p-1" role="tablist">
+        <div className="mb-6 inline-flex rounded-lg bg-gris-100 p-1" role="tablist">
           {[
             ["agenda", "Agenda"],
             ["clases", "Gestionar clases"],
@@ -784,7 +784,7 @@ export default function ClasesPage() {
               aria-selected={vista === clave}
               onClick={() => setVista(clave)}
               className={`rounded-md px-4 py-1.5 text-sm font-medium transition ${
-                vista === clave ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+                vista === clave ? "bg-superficie text-gris-900 shadow-xs" : "text-gris-600 hover:text-gris-900"
               }`}
             >
               {etiqueta}

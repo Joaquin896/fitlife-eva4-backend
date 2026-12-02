@@ -109,9 +109,9 @@ export default function SociosPage() {
       />
       <ErrorBanner error={error} />
       <Card padded={false}>
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row">
+        <div className="flex flex-col gap-3 border-b border-gris-100 p-4 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-gris-400" />
             <Input
               className="pl-9"
               placeholder="Buscar por nombre, usuario, correo o RUT"
@@ -142,12 +142,12 @@ export default function SociosPage() {
                   header: "Socio",
                   render: (s) => (
                     <div className="flex items-center gap-3">
-                      <div className="flex size-8 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-700">
+                      <div className="flex size-8 items-center justify-center rounded-full bg-marca-100 text-xs font-semibold text-marca-700">
                         {(s.first_name[0] || "") + (s.last_name[0] || "")}
                       </div>
                       <div>
-                        <p className="font-medium text-slate-900">{s.nombre}</p>
-                        <p className="text-xs text-slate-500">{s.email || s.username}</p>
+                        <p className="font-medium text-gris-900">{s.nombre}</p>
+                        <p className="text-xs text-gris-500">{s.email || s.username}</p>
                       </div>
                     </div>
                   ),

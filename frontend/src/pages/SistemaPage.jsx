@@ -8,8 +8,8 @@ import { useApi } from "../lib/useApi";
 function Fila({ label, children }) {
   return (
     <div className="flex items-center justify-between py-2.5 text-sm">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-900">{children}</dd>
+      <dt className="text-gris-500">{label}</dt>
+      <dd className="font-medium text-gris-900">{children}</dd>
     </div>
   );
 }
@@ -61,18 +61,18 @@ function PruebaRateLimit() {
                 HTTP {codigo === "0" ? "error de red" : codigo}: {cantidad}
               </Badge>
             ))}
-            <span className="text-xs text-slate-500">en {resultado.ms} ms</span>
+            <span className="text-xs text-gris-500">en {resultado.ms} ms</span>
           </div>
           <div className="flex flex-wrap gap-1">
             {resultado.codigos.map((c, i) => (
               <span
                 key={i}
                 title={`#${i + 1}: HTTP ${c}`}
-                className={`size-5 rounded ${c === 200 ? "bg-emerald-500" : c === 429 ? "bg-amber-400" : "bg-red-500"}`}
+                className={`size-5 rounded ${c === 200 ? "bg-marca-500" : c === 429 ? "bg-amber-400" : "bg-red-500"}`}
               />
             ))}
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-gris-500">
             Verde: respondida por el backend. Ámbar: rechazada por API Gateway (429 Too Many Requests). El límite funciona como un
             balde de tokens, por lo que la cantidad exacta de rechazos varía entre ejecuciones.
           </p>
@@ -96,7 +96,7 @@ export default function SistemaPage() {
             href={apiUrl("/docs/")}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-superficie px-3.5 py-2 text-sm font-medium text-gris-700 ring-1 ring-inset ring-gris-300 hover:bg-gris-50"
           >
             <BookOpen className="size-4" /> Documentación de la API
           </a>
@@ -111,14 +111,14 @@ export default function SistemaPage() {
             data && (
               <div className="space-y-5">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="size-5 text-emerald-600" />
+                  <ShieldCheck className="size-5 text-marca-600" />
                   <span className="text-sm font-medium">Estado: {data.estado === "ok" ? "operativo" : "degradado"}</span>
                 </div>
                 <div>
-                  <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gris-500">
                     <Database className="size-3.5" /> Base de datos
                   </h3>
-                  <dl className="divide-y divide-slate-100">
+                  <dl className="divide-y divide-gris-100">
                     <Fila label="Motor">{bd.version}</Fila>
                     <Fila label="Amazon RDS">{si(bd.rds)}</Fila>
                     <Fila label="Conexión cifrada (TLS)">
@@ -127,10 +127,10 @@ export default function SistemaPage() {
                   </dl>
                 </div>
                 <div>
-                  <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gris-500">
                     <HardDrive className="size-3.5" /> Almacenamiento
                   </h3>
-                  <dl className="divide-y divide-slate-100">
+                  <dl className="divide-y divide-gris-100">
                     <Fila label="Bucket S3 privado">{si(data.almacenamiento.s3, "Configurado", "No configurado")}</Fila>
                   </dl>
                 </div>

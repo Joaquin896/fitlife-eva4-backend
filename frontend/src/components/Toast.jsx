@@ -25,14 +25,14 @@ export function ToastProvider({ children }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className="animar-aviso pointer-events-auto flex items-start gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-lg"
+            className="animar-aviso pointer-events-auto flex items-start gap-3 rounded-lg border border-gris-200 bg-superficie px-4 py-3 text-sm shadow-lg"
           >
             {t.type === "success" ? (
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-marca-600" />
             ) : (
               <XCircle className="mt-0.5 size-4 shrink-0 text-red-600" />
             )}
-            <span className="text-slate-700">{t.message}</span>
+            <span className="text-gris-700">{t.message}</span>
           </div>
         ))}
       </div>

@@ -4,6 +4,7 @@ import { useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
 import { Spinner } from "./components/ui";
 import AccesosPage from "./pages/AccesosPage";
+import AparienciaPage from "./pages/AparienciaPage";
 import ClasesPage from "./pages/ClasesPage";
 import DashboardPage from "./pages/DashboardPage";
 import LoginPage from "./pages/LoginPage";
@@ -26,6 +27,11 @@ function SoloPersonal({ children }) {
   return esPersonal ? children : <Navigate to="/" replace />;
 }
 
+function SoloAdmin({ children }) {
+  const { user } = useAuth();
+  return user?.es_admin ? children : <Navigate to="/" replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -45,6 +51,7 @@ export default function App() {
         <Route path="accesos" element={<SoloPersonal><AccesosPage /></SoloPersonal>} />
         <Route path="recursos" element={<RecursosPage />} />
         <Route path="sistema" element={<SistemaPage />} />
+        <Route path="apariencia" element={<SoloAdmin><AparienciaPage /></SoloAdmin>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

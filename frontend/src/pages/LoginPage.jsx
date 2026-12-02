@@ -4,6 +4,7 @@ import { Navigate, useLocation } from "react-router-dom";
 
 import { apiOrigin } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import SelectorModo from "../components/SelectorModo";
 import { Button, Field, Input } from "../components/ui";
 import { useNavegarAnimado } from "../lib/transiciones";
 
@@ -33,7 +34,7 @@ export default function LoginPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-600 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <div className="relative hidden overflow-hidden bg-gradient-to-br from-acento-700 via-acento-600 to-acento-800 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="flex items-center gap-2.5">
           <div className="flex size-9 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/30">
             <Activity className="size-5" />
@@ -42,21 +43,24 @@ export default function LoginPage() {
         </div>
         <div className="max-w-md">
           <h1 className="text-3xl font-semibold leading-tight">Gestión del centro deportivo en un solo lugar.</h1>
-          <p className="mt-4 text-emerald-50/90">
+          <p className="mt-4 text-acento-50/90">
             Socios, membresías, pagos, clases con lista de espera y control de acceso por QR con aforo en tiempo real.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-sm text-emerald-50/80">
+        <div className="flex items-center gap-2 text-sm text-acento-50/80">
           <ShieldCheck className="size-4" /> Sesión protegida con JWT sobre HTTPS
         </div>
         <div className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full bg-white/10" />
       </div>
 
-      <div className="flex items-center justify-center px-6 py-12">
+      <div className="relative flex items-center justify-center px-6 py-12">
+        <div className="absolute top-4 right-4">
+          <SelectorModo />
+        </div>
         <form onSubmit={submit} method="post" className="animar-entrada w-full max-w-sm space-y-6">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-900">Iniciar sesión</h2>
-            <p className="mt-1 text-sm text-slate-500">Ingresa con tu cuenta de recepción o de socio.</p>
+            <h2 className="text-2xl font-semibold tracking-tight text-gris-900">Iniciar sesión</h2>
+            <p className="mt-1 text-sm text-gris-500">Ingresa con tu cuenta de recepción o de socio.</p>
           </div>
 
           {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
@@ -64,7 +68,7 @@ export default function LoginPage() {
           <Field label="Usuario">
             {(id) => (
               <div className="relative">
-                <User className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+                <User className="pointer-events-none absolute left-3 top-2.5 size-4 text-gris-400" />
                 <Input
                   id={id}
                   className="pl-9"
@@ -79,7 +83,7 @@ export default function LoginPage() {
           <Field label="Contraseña">
             {(id) => (
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+                <Lock className="pointer-events-none absolute left-3 top-2.5 size-4 text-gris-400" />
                 <Input
                   id={id}
                   type="password"
@@ -96,7 +100,7 @@ export default function LoginPage() {
           <Button type="submit" className="w-full" loading={loading}>
             Ingresar
           </Button>
-          <p className="text-center text-xs text-slate-400">API: {apiOrigin()}</p>
+          <p className="text-center text-xs text-gris-400">API: {apiOrigin()}</p>
         </form>
       </div>
     </div>

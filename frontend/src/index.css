@@ -3,11 +3,83 @@
 @theme {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* Colores del tema. Estos son los valores por defecto (tema Esmeralda, modo claro);
+     src/lib/tema.js los reemplaza según la apariencia elegida y el modo claro/oscuro. */
+  --color-marca-50: oklch(97.9% 0.021 166.113);
+  --color-marca-100: oklch(95% 0.052 163.051);
+  --color-marca-200: oklch(90.5% 0.093 164.15);
+  --color-marca-300: oklch(84.5% 0.143 164.978);
+  --color-marca-400: oklch(76.5% 0.177 163.223);
+  --color-marca-500: oklch(69.6% 0.17 162.48);
+  --color-marca-600: oklch(59.6% 0.145 163.225);
+  --color-marca-700: oklch(50.8% 0.118 165.612);
+  --color-marca-800: oklch(43.2% 0.095 166.913);
+  --color-marca-900: oklch(37.8% 0.077 168.94);
+  --color-marca-950: oklch(26.2% 0.051 172.552);
+  --color-acento-50: oklch(97.9% 0.021 166.113);
+  --color-acento-100: oklch(95% 0.052 163.051);
+  --color-acento-200: oklch(90.5% 0.093 164.15);
+  --color-acento-300: oklch(84.5% 0.143 164.978);
+  --color-acento-400: oklch(76.5% 0.177 163.223);
+  --color-acento-500: oklch(69.6% 0.17 162.48);
+  --color-acento-600: oklch(59.6% 0.145 163.225);
+  --color-acento-700: oklch(50.8% 0.118 165.612);
+  --color-acento-800: oklch(43.2% 0.095 166.913);
+  --color-acento-900: oklch(37.8% 0.077 168.94);
+  --color-acento-950: oklch(26.2% 0.051 172.552);
+  --color-gris-50: oklch(98.4% 0.003 247.858);
+  --color-gris-100: oklch(96.8% 0.007 247.896);
+  --color-gris-200: oklch(92.9% 0.013 255.508);
+  --color-gris-300: oklch(86.9% 0.022 252.894);
+  --color-gris-400: oklch(70.4% 0.04 256.788);
+  --color-gris-500: oklch(55.4% 0.046 257.417);
+  --color-gris-600: oklch(44.6% 0.043 257.281);
+  --color-gris-700: oklch(37.2% 0.044 257.287);
+  --color-gris-800: oklch(27.9% 0.041 260.031);
+  --color-gris-900: oklch(20.8% 0.042 265.755);
+  --color-gris-950: oklch(12.9% 0.042 264.695);
+  --color-superficie: #ffffff;
 }
 
 @layer base {
   html { color-scheme: light; }
-  :focus-visible { outline: 2px solid var(--color-emerald-500); outline-offset: 2px; }
+  html.dark { color-scheme: dark; }
+  :focus-visible { outline: 2px solid var(--color-marca-500); outline-offset: 2px; }
+  body { transition: background-color 200ms ease, color 200ms ease; }
+}
+
+/* Modo oscuro para los colores de estado (rojo, ámbar, celeste, violeta): los fondos
+   suaves se vuelven transparentes y los textos oscuros pasan a tonos claros. */
+html.dark {
+  --color-red-50: color-mix(in oklab, oklch(63.7% 0.237 25.331) 14%, transparent);
+  --color-red-100: color-mix(in oklab, oklch(63.7% 0.237 25.331) 22%, transparent);
+  --color-red-200: color-mix(in oklab, oklch(63.7% 0.237 25.331) 34%, transparent);
+  --color-red-600: oklch(63.7% 0.237 25.331);
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-red-800: oklch(88.5% 0.062 18.334);
+  --color-red-900: oklch(93.6% 0.032 17.717);
+  --color-amber-50: color-mix(in oklab, oklch(76.9% 0.188 70.08) 14%, transparent);
+  --color-amber-100: color-mix(in oklab, oklch(76.9% 0.188 70.08) 22%, transparent);
+  --color-amber-200: color-mix(in oklab, oklch(76.9% 0.188 70.08) 34%, transparent);
+  --color-amber-600: oklch(76.9% 0.188 70.08);
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-amber-800: oklch(92.4% 0.12 95.746);
+  --color-amber-900: oklch(96.2% 0.059 95.617);
+  --color-sky-50: color-mix(in oklab, oklch(68.5% 0.169 237.323) 14%, transparent);
+  --color-sky-100: color-mix(in oklab, oklch(68.5% 0.169 237.323) 22%, transparent);
+  --color-sky-200: color-mix(in oklab, oklch(68.5% 0.169 237.323) 34%, transparent);
+  --color-sky-600: oklch(68.5% 0.169 237.323);
+  --color-sky-700: oklch(82.8% 0.111 230.318);
+  --color-sky-800: oklch(90.1% 0.058 230.902);
+  --color-sky-900: oklch(95.1% 0.026 236.824);
+  --color-violet-50: color-mix(in oklab, oklch(60.6% 0.25 292.717) 14%, transparent);
+  --color-violet-100: color-mix(in oklab, oklch(60.6% 0.25 292.717) 22%, transparent);
+  --color-violet-200: color-mix(in oklab, oklch(60.6% 0.25 292.717) 34%, transparent);
+  --color-violet-600: oklch(60.6% 0.25 292.717);
+  --color-violet-700: oklch(81.1% 0.111 293.571);
+  --color-violet-800: oklch(89.4% 0.057 293.283);
+  --color-violet-900: oklch(94.3% 0.029 294.588);
 }
 
 /* ---------------------------------------------------------------------------

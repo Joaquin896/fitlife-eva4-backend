@@ -7,38 +7,38 @@ import { formatCLP, formatFecha } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
 function Stat({ label, value, hint, icon: Icon, tone = "slate" }) {
-  const tones = { slate: "bg-slate-100 text-slate-600", green: "bg-emerald-50 text-emerald-600", red: "bg-red-50 text-red-600", amber: "bg-amber-50 text-amber-600" };
+  const tones = { slate: "bg-gris-100 text-gris-600", green: "bg-marca-50 text-marca-600", red: "bg-red-50 text-red-600", amber: "bg-amber-50 text-amber-600" };
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+    <div className="rounded-xl border border-gris-200 bg-superficie p-5 shadow-xs">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
+        <p className="text-sm font-medium text-gris-500">{label}</p>
         <span className={`rounded-lg p-2 ${tones[tone]}`}>
           <Icon className="size-4" />
         </span>
       </div>
-      <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      <p className="mt-3 text-2xl font-semibold tracking-tight text-gris-900">{value}</p>
+      {hint && <p className="mt-1 text-xs text-gris-500">{hint}</p>}
     </div>
   );
 }
 
 function Ocupacion({ datos }) {
-  const color = { normal: "bg-emerald-500", alerta: "bg-amber-500", lleno: "bg-red-500" }[datos.nivel];
+  const color = { normal: "bg-marca-500", alerta: "bg-amber-500", lleno: "bg-red-500" }[datos.nivel];
   return (
     <Card title={`Aforo · ${datos.instalacion}`} description={`Actualizado ${datos.actualizado} · se refresca cada 10 s`}>
       <div className="flex items-end justify-between">
         <p className="text-4xl font-semibold tracking-tight">
           {datos.ocupacion}
-          <span className="text-lg font-normal text-slate-400"> / {datos.capacidad}</span>
+          <span className="text-lg font-normal text-gris-400"> / {datos.capacidad}</span>
         </p>
         <Badge tone={datos.nivel === "normal" ? "green" : datos.nivel === "alerta" ? "amber" : "red"}>
           {datos.porcentaje}% ocupado
         </Badge>
       </div>
-      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-gris-100">
         <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${Math.min(datos.porcentaje, 100)}%` }} />
       </div>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-gris-500">
         {datos.disponibles} lugares disponibles · alerta desde {datos.umbral_alerta}%
       </p>
     </Card>
@@ -72,8 +72,8 @@ function PanelPersonal() {
           <Card title="Membresías" description="Estado de las membresías vigentes">
             <dl className="grid grid-cols-3 gap-3 text-center">
               {Object.entries(data.membresias).map(([estado, n]) => (
-                <div key={estado} className="rounded-lg bg-slate-50 py-3">
-                  <dd className="text-xl font-semibold text-slate-900">{n}</dd>
+                <div key={estado} className="rounded-lg bg-gris-50 py-3">
+                  <dd className="text-xl font-semibold text-gris-900">{n}</dd>
                   <dt className="mt-1">
                     <EstadoBadge estado={estado} />
                   </dt>
@@ -83,13 +83,13 @@ function PanelPersonal() {
           </Card>
         </div>
 
-        <Card title="Clases de hoy" className="lg:col-span-2" padded={false} action={<LinkAnimado to="/clases" className="text-sm font-medium text-emerald-700 hover:underline">Ver agenda</LinkAnimado>}>
+        <Card title="Clases de hoy" className="lg:col-span-2" padded={false} action={<LinkAnimado to="/clases" className="text-sm font-medium text-marca-700 hover:underline">Ver agenda</LinkAnimado>}>
           <Table
             rows={data.clases_hoy}
             empty={<EmptyState icon={CalendarClock} title="No hay clases programadas hoy" />}
             columns={[
               { key: "hora", header: "Hora" },
-              { key: "clase", header: "Clase", render: (c) => <span className="font-medium text-slate-900">{c.clase}</span> },
+              { key: "clase", header: "Clase", render: (c) => <span className="font-medium text-gris-900">{c.clase}</span> },
               { key: "sala", header: "Sala" },
               { key: "cupo", header: "Cupos", render: (c) => `${c.confirmadas}/${c.cupo}` },
               { key: "espera", header: "En espera", render: (c) => (c.en_espera ? <Badge tone="amber">{c.en_espera}</Badge> : "—") },
@@ -106,13 +106,13 @@ function PanelPersonal() {
             rows={data.dentro}
             empty={<EmptyState icon={DoorOpen} title="No hay socios dentro en este momento" />}
             columns={[
-              { key: "socio", header: "Socio", render: (s) => <span className="font-medium text-slate-900">{s.socio}</span> },
+              { key: "socio", header: "Socio", render: (s) => <span className="font-medium text-gris-900">{s.socio}</span> },
               { key: "rut", header: "RUT" },
               { key: "desde", header: "Ingreso" },
             ]}
           />
         </Card>
-        <Card title="Últimos accesos" padded={false} action={<LinkAnimado to="/accesos" className="text-sm font-medium text-emerald-700 hover:underline">Validar QR</LinkAnimado>}>
+        <Card title="Últimos accesos" padded={false} action={<LinkAnimado to="/accesos" className="text-sm font-medium text-marca-700 hover:underline">Validar QR</LinkAnimado>}>
           <Table
             rowKey="_k"
             rows={data.ultimos_accesos.map((a, i) => ({ ...a, _k: i }))}
@@ -139,8 +139,8 @@ function PanelSocio() {
         {m ? (
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
-              <p className="text-sm text-slate-500">Plan</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-900">{m.plan_nombre}</p>
+              <p className="text-sm text-gris-500">Plan</p>
+              <p className="mt-1 text-2xl font-semibold text-gris-900">{m.plan_nombre}</p>
               <div className="mt-3 flex gap-2">
                 <EstadoBadge estado={m.estado} />
                 <Badge tone={m.esta_pagada ? "green" : "amber"}>{m.esta_pagada ? "Pagada" : "Pago pendiente"}</Badge>
@@ -148,19 +148,19 @@ function PanelSocio() {
             </div>
             <dl className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <dt className="text-slate-500">Inicio</dt>
+                <dt className="text-gris-500">Inicio</dt>
                 <dd className="font-medium">{formatFecha(m.fecha_inicio)}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">Vence</dt>
+                <dt className="text-gris-500">Vence</dt>
                 <dd className="font-medium">{formatFecha(m.fecha_fin)}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">Días restantes</dt>
+                <dt className="text-gris-500">Días restantes</dt>
                 <dd className="font-medium">{m.dias_restantes}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">Pagado</dt>
+                <dt className="text-gris-500">Pagado</dt>
                 <dd className="font-medium">{formatCLP(m.total_pagado)}</dd>
               </div>
             </dl>
@@ -171,13 +171,13 @@ function PanelSocio() {
       </Card>
       <Card title="Accesos rápidos">
         <div className="flex flex-col gap-2 text-sm">
-          <LinkAnimado to="/clases" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
+          <LinkAnimado to="/clases" className="rounded-lg border border-gris-200 px-4 py-3 font-medium hover:border-marca-300 hover:bg-marca-50">
             Reservar una clase →
           </LinkAnimado>
-          <LinkAnimado to="/membresias" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
+          <LinkAnimado to="/membresias" className="rounded-lg border border-gris-200 px-4 py-3 font-medium hover:border-marca-300 hover:bg-marca-50">
             Historial de membresías →
           </LinkAnimado>
-          <LinkAnimado to="/recursos" className="rounded-lg border border-slate-200 px-4 py-3 font-medium hover:border-emerald-300 hover:bg-emerald-50">
+          <LinkAnimado to="/recursos" className="rounded-lg border border-gris-200 px-4 py-3 font-medium hover:border-marca-300 hover:bg-marca-50">
             Reglamento y documentos →
           </LinkAnimado>
         </div>

@@ -94,13 +94,13 @@ function PlanForm({ plan, onClose, onSaved }) {
                 rows={3}
                 value={form.descripcion}
                 onChange={set("descripcion")}
-                className="block w-full rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                className="block w-full rounded-lg border-0 px-3 py-2 text-sm ring-1 ring-inset ring-gris-300 focus:ring-2 focus:ring-marca-500 focus:outline-none"
               />
             )}
           </Field>
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
-          <input type="checkbox" checked={form.activo} onChange={set("activo")} className="size-4 rounded border-slate-300 text-emerald-600" />
+        <label className="flex items-center gap-2 text-sm text-gris-700 sm:col-span-2">
+          <input type="checkbox" checked={form.activo} onChange={set("activo")} className="size-4 rounded border-gris-300 text-marca-600" />
           Disponible para la venta
         </label>
       </form>
@@ -140,8 +140,8 @@ export default function PlanesPage() {
       header: "Plan",
       render: (p) => (
         <div>
-          <p className="font-medium text-slate-900">{p.nombre}</p>
-          {p.descripcion && <p className="max-w-xs truncate text-xs text-slate-500">{p.descripcion}</p>}
+          <p className="font-medium text-gris-900">{p.nombre}</p>
+          {p.descripcion && <p className="max-w-xs truncate text-xs text-gris-500">{p.descripcion}</p>}
         </div>
       ),
     },
@@ -175,9 +175,9 @@ export default function PlanesPage() {
       />
       <ErrorBanner error={error} />
       <Card padded={false}>
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row">
+        <div className="flex flex-col gap-3 border-b border-gris-100 p-4 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-gris-400" />
             <Input
               className="pl-9"
               placeholder="Buscar por nombre o descripción"

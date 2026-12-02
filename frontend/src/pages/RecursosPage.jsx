@@ -14,7 +14,7 @@ export default function RecursosPage() {
       <PageHeader title="Documentos" description="Reglamento y archivos del centro." />
       <ErrorBanner error={error} />
       <Card padded={false}>
-        <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-5 py-3 text-xs text-slate-500">
+        <div className="flex items-center gap-2 border-b border-gris-100 bg-gris-50/60 px-5 py-3 text-xs text-gris-500">
           <Lock className="size-3.5" />
           Los archivos están en un bucket S3 privado. Cada enlace está firmado y expira a los pocos minutos.
         </div>
@@ -23,7 +23,7 @@ export default function RecursosPage() {
         ) : archivos.length === 0 ? (
           <EmptyState icon={FileText} title="No hay documentos disponibles" />
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-gris-100">
             {archivos.map((a) => (
               <li key={a.nombre} className="flex items-center justify-between gap-4 px-5 py-4">
                 <div className="flex items-center gap-3">
@@ -31,8 +31,8 @@ export default function RecursosPage() {
                     <FileText className="size-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-slate-900">{a.nombre}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm font-medium text-gris-900">{a.nombre}</p>
+                    <p className="text-xs text-gris-500">
                       {tamano(a.tamano_bytes)} · enlace válido {Math.round(a.expira_en_segundos / 60)} min
                     </p>
                   </div>
@@ -41,7 +41,7 @@ export default function RecursosPage() {
                   href={a.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-50"
+                  className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-marca-700 ring-1 ring-inset ring-marca-200 hover:bg-marca-50"
                 >
                   <Download className="size-4" /> Descargar
                 </a>

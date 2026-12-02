@@ -11,29 +11,29 @@ function Resultado({ r }) {
   const ok = r.resultado === "PERMITIDO";
   const Icon = ok ? CheckCircle2 : XCircle;
   return (
-    <div className={`rounded-xl border p-5 ${ok ? "border-emerald-200 bg-emerald-50" : "border-red-200 bg-red-50"}`}>
+    <div className={`rounded-xl border p-5 ${ok ? "border-marca-200 bg-marca-50" : "border-red-200 bg-red-50"}`}>
       <div className="flex items-center gap-3">
-        <Icon className={`size-8 ${ok ? "text-emerald-600" : "text-red-600"}`} />
+        <Icon className={`size-8 ${ok ? "text-marca-600" : "text-red-600"}`} />
         <div>
-          <p className={`text-lg font-semibold ${ok ? "text-emerald-800" : "text-red-800"}`}>
+          <p className={`text-lg font-semibold ${ok ? "text-marca-800" : "text-red-800"}`}>
             {ok ? `${r.tipo === "ENTRADA" ? "Entrada" : "Salida"} permitida` : "Acceso denegado"}
           </p>
-          <p className="text-sm text-slate-700">{r.socio_nombre || "Código no reconocido"}</p>
+          <p className="text-sm text-gris-700">{r.socio_nombre || "Código no reconocido"}</p>
         </div>
       </div>
-      <p className="mt-3 text-sm text-slate-700">{r.motivo}</p>
-      <dl className="mt-3 grid grid-cols-3 gap-2 text-xs text-slate-600">
+      <p className="mt-3 text-sm text-gris-700">{r.motivo}</p>
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-xs text-gris-600">
         <div>
           <dt>Membresía</dt>
-          <dd className="font-medium text-slate-900">{r.membresia ? `${r.membresia.plan} · vence ${formatFecha(r.membresia.vence)}` : "—"}</dd>
+          <dd className="font-medium text-gris-900">{r.membresia ? `${r.membresia.plan} · vence ${formatFecha(r.membresia.vence)}` : "—"}</dd>
         </div>
         <div>
           <dt>Validación</dt>
-          <dd className="font-medium text-slate-900">{r.latencia_ms} ms</dd>
+          <dd className="font-medium text-gris-900">{r.latencia_ms} ms</dd>
         </div>
         <div>
           <dt>Aforo actual</dt>
-          <dd className="font-medium text-slate-900">{r.aforo}</dd>
+          <dd className="font-medium text-gris-900">{r.aforo}</dd>
         </div>
       </dl>
     </div>
@@ -75,7 +75,7 @@ export default function AccesosPage() {
           <Card title="Validar código">
             <form method="post" onSubmit={validar} className="space-y-3">
               <div className="relative">
-                <QrCode className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+                <QrCode className="pointer-events-none absolute left-3 top-2.5 size-4 text-gris-400" />
                 <Input
                   ref={input}
                   autoFocus
@@ -122,7 +122,7 @@ export default function AccesosPage() {
                 empty={<EmptyState icon={ScanLine} title="Sin registros" />}
                 columns={[
                   { key: "fecha", header: "Fecha", render: (a) => formatFechaHora(a.fecha_hora) },
-                  { key: "socio", header: "Socio", render: (a) => a.socio_nombre || <span className="text-slate-400">Desconocido</span> },
+                  { key: "socio", header: "Socio", render: (a) => a.socio_nombre || <span className="text-gris-400">Desconocido</span> },
                   { key: "tipo", header: "Tipo", render: (a) => a.tipo.toLowerCase() },
                   { key: "resultado", header: "Resultado", render: (a) => <EstadoBadge estado={a.resultado} /> },
                   { key: "motivo", header: "Motivo", render: (a) => <span className="block max-w-xs truncate">{a.motivo}</span> },

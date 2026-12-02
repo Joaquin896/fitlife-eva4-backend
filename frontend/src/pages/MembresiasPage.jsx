@@ -32,7 +32,7 @@ export default function MembresiasPage() {
   };
 
   const columnas = [
-    ...(esPersonal ? [{ key: "socio", header: "Socio", render: (m) => <span className="font-medium text-slate-900">{m.socio_nombre}</span> }] : []),
+    ...(esPersonal ? [{ key: "socio", header: "Socio", render: (m) => <span className="font-medium text-gris-900">{m.socio_nombre}</span> }] : []),
     { key: "plan", header: "Plan", render: (m) => m.plan_nombre },
     { key: "periodo", header: "Vigencia", render: (m) => `${formatFecha(m.fecha_inicio)} → ${formatFecha(m.fecha_fin)}` },
     { key: "estado", header: "Estado", render: (m) => <EstadoBadge estado={m.estado} /> },
