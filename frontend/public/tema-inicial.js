@@ -10,7 +10,7 @@
     raiz.style.colorScheme = oscuro ? "dark" : "light";
     var vars = cache && cache[oscuro ? "oscuro" : "claro"];
     if (vars) for (var k in vars) raiz.style.setProperty(k, vars[k]);
-  } catch (e) {
+  } catch {
     /* sin tema guardado: se usan los colores por defecto */
   }
 })();
