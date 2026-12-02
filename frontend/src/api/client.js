@@ -105,6 +105,9 @@ export async function request(method, path, { body, params, auth = true, retry =
     }
     throw new ApiError(response.status, data || {}, requestId);
   }
+  // Versiones de datos que produjo este cambio (ver lib/vivo.js).
+  const versionDatos = response.headers.get("X-Datos-Version");
+  if (versionDatos) window.dispatchEvent(new CustomEvent("fitlife:datos-version", { detail: versionDatos }));
   return data;
 }
 

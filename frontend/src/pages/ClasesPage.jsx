@@ -1,4 +1,17 @@
-import { Ban, CalendarDays, Clock, Dumbbell, MapPin, Pencil, Plus, Trash2, UserPlus, UserRound, Users } from "lucide-react";
+import {
+  CalendarDays,
+  Clock,
+  Dumbbell,
+  MapPin,
+  PauseCircle,
+  Pencil,
+  PlayCircle,
+  Plus,
+  Trash2,
+  UserPlus,
+  UserRound,
+  Users,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { api } from "../api/client";
@@ -229,6 +242,52 @@ function CupoModal({ sesion, onClose, onSaved }) {
   );
 }
 
+function SuspenderModal({ titulo, descripcion, aviso, ruta, onClose, onSaved, mensaje }) {
+  const toast = useToast();
+  const [motivo, setMotivo] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const guardar = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const r = await api.post(ruta, { motivo });
+      toast.success(mensaje(r));
+      onSaved();
+    } catch (err) {
+      toast.error(err.friendly);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      title={titulo}
+      description={descripcion}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Volver
+          </Button>
+          <Button type="submit" form="suspender-form" variant="danger" icon={PauseCircle} loading={saving}>
+            Suspender
+          </Button>
+        </>
+      }
+    >
+      <form id="suspender-form" method="post" onSubmit={guardar} className="space-y-4">
+        <Field label="Motivo (opcional)" hint="Los socios lo ven en la agenda. Ej.: «Instructor enfermo», «Falla del aire acondicionado».">
+          {(id) => <Input id={id} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={120} placeholder="¿Por qué se suspende?" />}
+        </Field>
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{aviso}</p>
+      </form>
+    </Modal>
+  );
+}
+
 function ReservarParaSocio({ sesion, onClose, onSaved }) {
   const toast = useToast();
   const socios = useApi("/socios/", { page_size: 100 });
@@ -302,7 +361,7 @@ function SesionCard({ sesion, esSocio, esPersonal, onReservar, reservando, onAcc
           </p>
         </div>
         {cancelada ? (
-          <Badge tone="red">Cancelada</Badge>
+          <Badge tone="amber">Suspendida</Badge>
         ) : sesion.mi_reserva ? (
           <EstadoBadge estado={sesion.mi_reserva.estado} />
         ) : (
@@ -328,6 +387,11 @@ function SesionCard({ sesion, esSocio, esPersonal, onReservar, reservando, onAcc
           <div className={`h-full rounded-full ${llena ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${ocupacion}%` }} />
         </div>
       </div>
+      {cancelada && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          {sesion.motivo_cancelacion ? `Motivo: ${sesion.motivo_cancelacion}` : "Esta sesión está suspendida por el momento."}
+        </p>
+      )}
       {esSocio && !cancelada && !sesion.mi_reserva && (
         <Button className="mt-4" size="sm" variant={llena ? "secondary" : "primary"} loading={reservando} onClick={() => onReservar(sesion)}>
           {llena ? "Unirme a la lista de espera" : "Reservar"}
@@ -344,8 +408,15 @@ function SesionCard({ sesion, esSocio, esPersonal, onReservar, reservando, onAcc
           <Button size="sm" variant="ghost" icon={Users} onClick={() => onAccion("cupo", sesion)}>
             Cupo
           </Button>
-          <Button size="sm" variant="ghost" icon={Ban} onClick={() => onAccion("cancelar", sesion)}>
-            Cancelar
+          <Button size="sm" variant="ghost" icon={PauseCircle} onClick={() => onAccion("suspender", sesion)}>
+            Suspender
+          </Button>
+        </div>
+      )}
+      {esPersonal && cancelada && new Date(sesion.inicio) > new Date() && (
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          <Button size="sm" variant="secondary" icon={PlayCircle} onClick={() => onAccion("reanudar", sesion)}>
+            Reanudar sesión
           </Button>
         </div>
       )}
@@ -407,11 +478,15 @@ function Agenda({ esSocio, esPersonal }) {
     }
   };
 
-  const cancelarSesion = async () => {
+  const reanudarSesion = async () => {
     setAnulando(true);
     try {
-      await api.patch(`/sesiones/${accion.sesion.id}/`, { cancelada: true });
-      toast.success(`Sesión de ${accion.sesion.clase_nombre} cancelada.`);
+      const r = await api.post(`/sesiones/${accion.sesion.id}/reanudar/`);
+      const { confirmadas, en_espera: espera } = r.reservas_restauradas;
+      toast.success(
+        `Sesión de ${accion.sesion.clase_nombre} reanudada` +
+          (confirmadas + espera ? `: se restauraron ${confirmadas} reservas confirmadas y ${espera} en espera.` : "."),
+      );
       trasGuardar();
     } catch (err) {
       toast.error(err.friendly);
@@ -488,15 +563,27 @@ function Agenda({ esSocio, esPersonal }) {
 
       {accion?.tipo === "cupo" && <CupoModal sesion={accion.sesion} onClose={cerrarAccion} onSaved={trasGuardar} />}
       {accion?.tipo === "reservar" && <ReservarParaSocio sesion={accion.sesion} onClose={cerrarAccion} onSaved={trasGuardar} />}
+      {accion?.tipo === "suspender" && (
+        <SuspenderModal
+          titulo={`Suspender ${accion.sesion.clase_nombre}`}
+          descripcion={`${formatFechaHora(accion.sesion.inicio)} · ${accion.sesion.confirmadas} confirmadas, ${accion.sesion.en_espera} en espera.`}
+          aviso="Las reservas de esta sesión se anulan mientras esté suspendida. Si luego la reanudas, se restauran en el mismo orden."
+          ruta={`/sesiones/${accion.sesion.id}/suspender/`}
+          mensaje={(r) => `Sesión suspendida; ${r.reservas_anuladas} reservas quedaron en pausa.`}
+          onClose={cerrarAccion}
+          onSaved={trasGuardar}
+        />
+      )}
       <ConfirmDialog
-        open={accion?.tipo === "cancelar"}
-        title="Cancelar sesión"
-        message={`¿Cancelar la sesión de ${accion?.sesion.clase_nombre} del ${accion ? formatFechaHora(accion.sesion.inicio) : ""}? Sus ${
-          accion?.sesion.confirmadas ?? 0
-        } reservas confirmadas y la lista de espera quedarán anuladas.`}
-        confirmLabel="Cancelar sesión"
+        open={accion?.tipo === "reanudar"}
+        title="Reanudar sesión"
+        message={`¿Volver a poner en marcha la sesión de ${accion?.sesion.clase_nombre} del ${
+          accion ? formatFechaHora(accion.sesion.inicio) : ""
+        }? Las reservas que se anularon por la suspensión se restauran en orden de llegada.`}
+        confirmLabel="Reanudar"
+        variant="primary"
         loading={anulando}
-        onConfirm={cancelarSesion}
+        onConfirm={reanudarSesion}
         onClose={cerrarAccion}
       />
     </>
@@ -513,6 +600,24 @@ function GestionClases() {
   const [editando, setEditando] = useState(null); // null | "nueva" | clase
   const [eliminando, setEliminando] = useState(null);
   const [borrando, setBorrando] = useState(false);
+  const [suspendiendo, setSuspendiendo] = useState(null);
+  const [reanudando, setReanudando] = useState(null);
+  const [procesando, setProcesando] = useState(false);
+
+  const reanudar = async () => {
+    setProcesando(true);
+    try {
+      const r = await api.post(`/clases/${reanudando.id}/reanudar/`);
+      const { reanudadas, programadas } = r.programacion;
+      toast.success(`Clase "${r.nombre}" reanudada: ${reanudadas} sesiones recuperadas con sus reservas y ${programadas} nuevas.`);
+      setReanudando(null);
+      reload();
+    } catch (err) {
+      toast.error(err.friendly);
+    } finally {
+      setProcesando(false);
+    }
+  };
 
   const eliminar = async () => {
     setBorrando(true);
@@ -555,14 +660,31 @@ function GestionClases() {
     },
     { key: "cupo_maximo", header: "Cupo", align: "right" },
     { key: "sesiones_proximas", header: "Próx. sesiones", align: "right" },
-    { key: "activa", header: "Estado", render: (c) => (c.activa ? <Badge tone="green">Activa</Badge> : <Badge>Inactiva</Badge>) },
+    {
+      key: "activa",
+      header: "Estado",
+      render: (c) =>
+        c.activa ? (
+          <Badge tone="green">Activa</Badge>
+        ) : (
+          <div className="max-w-[12rem]">
+            <Badge tone="amber">Suspendida</Badge>
+            {c.motivo_suspension && <p className="mt-1 truncate text-xs text-slate-500" title={c.motivo_suspension}>{c.motivo_suspension}</p>}
+          </div>
+        ),
+    },
     {
       key: "acciones",
       header: "",
       align: "right",
       render: (c) => (
         <div className="flex justify-end gap-1">
-          <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditando(c)} aria-label={`Editar ${c.nombre}`} />
+          {c.activa ? (
+            <Button size="sm" variant="ghost" icon={PauseCircle} onClick={() => setSuspendiendo(c)} title="Suspender" aria-label={`Suspender ${c.nombre}`} />
+          ) : (
+            <Button size="sm" variant="ghost" icon={PlayCircle} onClick={() => setReanudando(c)} title="Reanudar" aria-label={`Reanudar ${c.nombre}`} />
+          )}
+          <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditando(c)} title="Editar" aria-label={`Editar ${c.nombre}`} />
           <Button size="sm" variant="ghost" icon={Trash2} onClick={() => setEliminando(c)} aria-label={`Eliminar ${c.nombre}`} />
         </div>
       ),
@@ -599,10 +721,34 @@ function GestionClases() {
           }}
         />
       )}
+      {suspendiendo && (
+        <SuspenderModal
+          titulo={`Suspender la clase ${suspendiendo.nombre}`}
+          descripcion="Deja de programarse hasta que la reanudes."
+          aviso="Las sesiones futuras que tienen reservas quedan suspendidas (sus reservas en pausa) y las demás se retiran de la agenda. Al reanudar la clase todo vuelve a quedar como estaba."
+          ruta={`/clases/${suspendiendo.id}/suspender/`}
+          mensaje={(r) => `Clase "${r.nombre}" suspendida; ${r.programacion.suspendidas} sesiones con reservas quedaron en pausa.`}
+          onClose={() => setSuspendiendo(null)}
+          onSaved={() => {
+            setSuspendiendo(null);
+            reload();
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={Boolean(reanudando)}
+        title="Reanudar clase"
+        message={`¿Volver a poner en marcha "${reanudando?.nombre}"? Se recuperan las sesiones suspendidas con sus reservas y se programan las que falten de los próximos 7 días.`}
+        confirmLabel="Reanudar"
+        variant="primary"
+        loading={procesando}
+        onConfirm={reanudar}
+        onClose={() => setReanudando(null)}
+      />
       <ConfirmDialog
         open={Boolean(eliminando)}
         title="Eliminar clase"
-        message={`¿Eliminar la clase "${eliminando?.nombre}" y sus sesiones? Si tiene reservas no se podrá eliminar; en ese caso desactívala.`}
+        message={`¿Eliminar la clase "${eliminando?.nombre}" y sus sesiones? Si tiene reservas no se podrá eliminar; en ese caso suspéndela.`}
         confirmLabel="Eliminar"
         loading={borrando}
         onConfirm={eliminar}

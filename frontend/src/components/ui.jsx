@@ -136,7 +136,7 @@ export function Modal({ open, title, description, onClose, children, footer, siz
   );
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = "Confirmar", onConfirm, onClose, loading }) {
+export function ConfirmDialog({ open, title, message, confirmLabel = "Confirmar", onConfirm, onClose, loading, variant = "danger" }) {
   return (
     <Modal
       open={open}
@@ -147,7 +147,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = "Confirmar"
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button variant="danger" loading={loading} onClick={onConfirm}>
+          <Button variant={variant} loading={loading} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>

@@ -12,10 +12,11 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { iniciarSincronizacion, useEstadoVivo } from "../lib/vivo";
 import { NavLinkAnimado } from "./LinkAnimado";
 import { Badge } from "./ui";
 
@@ -54,6 +55,26 @@ function Sidebar({ onNavigate }) {
   );
 }
 
+function IndicadorVivo() {
+  const estado = useEstadoVivo();
+  if (estado === "detenido") return null;
+  const enVivo = estado === "en-vivo";
+  return (
+    <span
+      className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium sm:inline-flex ${
+        enVivo ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+      }`}
+      title={enVivo ? "Los cambios de otras pestañas y usuarios aparecen al instante" : "Reconectando con el servidor"}
+    >
+      <span className="relative flex size-2">
+        {enVivo && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />}
+        <span className={`relative inline-flex size-2 rounded-full ${enVivo ? "bg-emerald-500" : "bg-amber-500"}`} />
+      </span>
+      {enVivo ? "En vivo" : "Reconectando…"}
+    </span>
+  );
+}
+
 function Brand() {
   return (
     <div className="flex items-center gap-2.5">
@@ -71,6 +92,9 @@ export default function Layout() {
   const { user, logout, esPersonal } = useAuth();
   const [abierto, setAbierto] = useState(false);
   const { pathname } = useLocation();
+
+  // Mientras haya sesión, la pestaña escucha los cambios del servidor (lib/vivo.js).
+  useEffect(() => iniciarSincronizacion(), []);
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
@@ -109,6 +133,7 @@ export default function Layout() {
           </button>
           <div className="hidden lg:block" />
           <div className="flex items-center gap-4">
+            <IndicadorVivo />
             <div className="text-right">
               <p className="text-sm font-medium text-slate-900">{user?.nombre}</p>
               <div className="flex justify-end">
