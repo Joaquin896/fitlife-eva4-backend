@@ -14,7 +14,7 @@ from django.db import transaction
 from django.db.models import Count, OuterRef, Q, Subquery
 from django.utils import timezone
 
-from .models import Clase, Instalacion, Membresia, RegistroAcceso, Reserva, Sesion, Socio
+from .models import Clase, Instalacion, Membresia, Pago, Plan, RegistroAcceso, Reserva, Sesion, Socio
 
 
 # ---------------------------------------------------------------------------
@@ -482,3 +482,59 @@ def reincorporar_socio(socio: Socio) -> Socio:
     socio.usuario.is_active = True
     socio.usuario.save(update_fields=["is_active"])
     return socio
+
+
+# ---------------------------------------------------------------------------
+# Cambio de plan pedido por el propio socio
+# ---------------------------------------------------------------------------
+@transaction.atomic
+def cambiar_plan(socio: Socio, plan: Plan) -> tuple[Membresia, str]:
+    """El socio elige un plan nuevo sin pasar por recepción. Nunca pierde días pagados.
+
+    * Si tiene una membresía vigente o programada **sin pagar**, se le cambia el plan
+      (``"reemplazada"``).
+    * Si su membresía vigente está pagada, el plan nuevo empieza el día siguiente a
+      que termine (``"programada"``).
+    * Si no tiene membresía vigente, el plan nuevo empieza hoy (``"nueva"``).
+
+    El plan nuevo queda con pago pendiente: el QR lo deja entrar cuando recepción
+    registra el pago. Con la membresía congelada no se puede cambiar.
+    """
+    socio = Socio.objects.select_for_update().get(pk=socio.pk)
+    if not socio.activo:
+        raise ValidationError("Tu cuenta está desvinculada del centro.")
+    if not plan.activo:
+        raise ValidationError({"plan": "Ese plan ya no está disponible."})
+    Membresia.actualizar_vencidas()
+    hoy = timezone.localdate()
+    vigentes = list(
+        socio.membresias.select_related("plan")
+        .filter(fecha_fin__gte=hoy)
+        .exclude(estado=Membresia.Estado.VENCIDA)
+        .order_by("fecha_inicio")
+    )
+    if any(m.estado == Membresia.Estado.CONGELADA for m in vigentes):
+        raise ValidationError("Tu membresía está congelada; acércate a recepción para cambiar de plan.")
+
+    sin_pagar = [m for m in vigentes if not m.pagos.filter(estado=Pago.Estado.PAGADO).exists()]
+    if sin_pagar:
+        membresia = sin_pagar[-1]
+        if membresia.plan_id == plan.pk:
+            raise ValidationError({"plan": "Ya tienes ese plan pendiente de pago."})
+        membresia.plan = plan
+        membresia.fecha_fin = membresia.fecha_inicio + timedelta(days=plan.duracion_dias - 1)
+        membresia.observaciones = "Plan elegido por el socio: pago pendiente en recepción."
+        membresia.clean()
+        membresia.save()
+        return membresia, "reemplazada"
+
+    inicio = max(m.fecha_fin for m in vigentes) + timedelta(days=1) if vigentes else hoy
+    membresia = Membresia(
+        socio=socio,
+        plan=plan,
+        fecha_inicio=inicio,
+        observaciones="Cambio de plan pedido por el socio: pago pendiente en recepción.",
+    )
+    membresia.clean()
+    membresia.save()
+    return membresia, "programada" if vigentes else "nueva"

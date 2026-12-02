@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -52,11 +53,18 @@ class PerfilSerializer(serializers.Serializer):
     es_admin = serializers.BooleanField(help_text="Superusuario; dentro del rol personal.")
     socio = SocioSerializer(allow_null=True)
     membresia = MembresiaSerializer(allow_null=True)
+    membresia_proxima = MembresiaSerializer(allow_null=True, help_text="Plan programado que aún no empieza.")
 
     @classmethod
     def desde_usuario(cls, user) -> dict:
         socio = getattr(user, "socio", None)
         membresia = socio.membresia_actual() if socio else None
+        hoy = timezone.localdate()
+        proxima = (
+            socio.membresias.select_related("plan").filter(fecha_inicio__gt=hoy).order_by("fecha_inicio").first()
+            if socio
+            else None
+        )
         return cls(
             {
                 "username": user.username,
@@ -66,6 +74,7 @@ class PerfilSerializer(serializers.Serializer):
                 "es_admin": user.is_superuser,
                 "socio": socio,
                 "membresia": membresia,
+                "membresia_proxima": proxima,
             }
         ).data
 

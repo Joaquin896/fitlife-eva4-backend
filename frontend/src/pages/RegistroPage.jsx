@@ -1,13 +1,13 @@
-import { Activity, ArrowLeft, Check, UserPlus } from "lucide-react";
+import { Activity, ArrowLeft, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 
 import { request } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { LinkAnimado } from "../components/LinkAnimado";
+import PlanCards from "../components/PlanCards";
 import SelectorModo from "../components/SelectorModo";
 import { Button, Field, Input, Spinner } from "../components/ui";
-import { formatCLP } from "../lib/format";
 import { useNavegarAnimado } from "../lib/transiciones";
 
 const VACIO = {
@@ -22,11 +22,6 @@ const VACIO = {
   confirmar: "",
 };
 
-const duracion = (dias) => {
-  if (dias === 365 || dias === 366) return "1 año";
-  if (dias % 30 === 0) return `${dias / 30} ${dias === 30 ? "mes" : "meses"}`;
-  return `${dias} días`;
-};
 
 /** Registro público: la persona crea su cuenta de socio y elige su plan. */
 export default function RegistroPage() {
@@ -124,38 +119,14 @@ export default function RegistroPage() {
           ) : planes.length === 0 ? (
             <p className="text-sm text-gris-500">No hay planes disponibles en este momento.</p>
           ) : (
-            <div role="radiogroup" aria-label="Plan" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {planes.map((p) => {
-                const elegido = plan === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={elegido}
-                    onClick={() => {
-                      setPlan(p.id);
-                      setErrores((e) => ({ ...e, plan: undefined }));
-                    }}
-                    className={`relative rounded-xl border bg-superficie p-4 text-left transition ${
-                      elegido
-                        ? "border-marca-500 ring-2 ring-marca-500"
-                        : "border-gris-200 hover:border-marca-300 hover:shadow-sm"
-                    }`}
-                  >
-                    {elegido && (
-                      <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-marca-600 text-white">
-                        <Check className="size-3.5" />
-                      </span>
-                    )}
-                    <p className="pr-6 font-semibold text-gris-900">{p.nombre}</p>
-                    <p className="mt-2 text-2xl font-semibold text-marca-700">{formatCLP(p.precio)}</p>
-                    <p className="text-xs text-gris-500">por {duracion(p.duracion_dias)}</p>
-                    {p.descripcion && <p className="mt-3 text-sm text-gris-600">{p.descripcion}</p>}
-                  </button>
-                );
-              })}
-            </div>
+            <PlanCards
+              planes={planes}
+              valor={plan}
+              onChange={(id) => {
+                setPlan(id);
+                setErrores((e) => ({ ...e, plan: undefined }));
+              }}
+            />
           )}
           {errores.plan && <p className="text-xs text-red-600">{[].concat(errores.plan)[0]}</p>}
         </section>

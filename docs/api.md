@@ -29,13 +29,27 @@ Las rutas protegidas esperan `Authorization: Bearer <access>`. Sin token la resp
 |---|---|---|---|
 | Planes | `/planes/`, `/planes/{id}/` | Autenticado (socios sólo ven activos) | Personal |
 | Socios | `/socios/`, `/socios/{id}/`, `…/desvincular/`, `…/reincorporar/` | Personal | Personal |
-| Membresías | `/membresias/`, `/membresias/{id}/`, `…/congelar/`, `…/descongelar/` | Personal; socio sólo las propias | Personal |
+| Membresías | `/membresias/`, `/membresias/{id}/`, `…/congelar/`, `…/descongelar/`, `/membresias/cambiar-plan/` | Personal; socio sólo las propias | Personal; `cambiar-plan` sólo el socio |
 | Pagos | `/pagos/`, `/pagos/{id}/` | Personal | Personal |
 | Clases | `/clases/`, `/clases/{id}/` | Autenticado | Personal |
 | Sesiones | `/sesiones/`, `/sesiones/{id}/`, `…/reservar/`, `…/asistentes/` | Autenticado | Personal (reservar: socio o personal) |
 | Reservas | `/reservas/`, `/reservas/{id}/`, `…/cancelar/` | Personal; socio sólo las propias | Crear y cancelar |
 | Accesos | `/accesos/`, `/acceso/validar/`, `/aforo/` | Personal | Personal |
 | Sistema | `/salud/` (público), `/recursos/` | — | — |
+
+### Cambiar de plan (socio)
+
+`POST /membresias/cambiar-plan/` con `{"plan": <id>}` lo usa el **propio socio** (personal recibe 403). Nunca
+se pierden días pagados:
+
+| Situación | `accion` | Qué pasa |
+|---|---|---|
+| Tiene una membresía vigente o programada sin pagar | `reemplazada` (200) | Se le cambia el plan y se recalcula la fecha de término. |
+| Su membresía vigente está pagada | `programada` (201) | El plan nuevo empieza el día siguiente a que termine el actual. |
+| No tiene membresía vigente | `nueva` (201) | El plan nuevo empieza hoy. |
+| Membresía congelada, plan inactivo o el mismo plan pendiente | — (400) | Se rechaza con el motivo. |
+
+El plan nuevo queda con pago pendiente. `GET /auth/me/` incluye `membresia_proxima` con el plan programado.
 
 ### Desvincular socios
 

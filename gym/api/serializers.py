@@ -196,6 +196,22 @@ class MembresiaSerializer(ModelCleanMixin, serializers.ModelSerializer):
         return self.get_total_pagado(obj) >= obj.plan.precio
 
 
+class CambiarPlanSerializer(serializers.Serializer):
+    plan = serializers.PrimaryKeyRelatedField(
+        queryset=Plan.objects.filter(activo=True),
+        error_messages={"does_not_exist": "Elige uno de los planes disponibles."},
+    )
+
+
+class ResultadoCambioPlanSerializer(serializers.Serializer):
+    accion = serializers.ChoiceField(
+        choices=["reemplazada", "programada", "nueva"],
+        help_text="reemplazada: se cambió el plan pendiente · programada: empieza al terminar el actual · "
+        "nueva: empieza hoy.",
+    )
+    membresia = MembresiaSerializer()
+
+
 class PagoSerializer(serializers.ModelSerializer):
     socio_nombre = serializers.CharField(source="membresia.socio.nombre", read_only=True)
     registrado_por = serializers.SlugRelatedField(slug_field="username", read_only=True)

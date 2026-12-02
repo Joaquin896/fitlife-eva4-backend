@@ -1,8 +1,12 @@
-import { AlertTriangle, CalendarClock, DoorOpen, Gauge, LogIn, ShieldX, Timer, Users } from "lucide-react";
+import { AlertTriangle, ArrowRightLeft, CalendarClock, DoorOpen, Gauge, LogIn, ShieldX, Timer, Users } from "lucide-react";
+import { useState } from "react";
 
+import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import { LinkAnimado } from "../components/LinkAnimado";
-import { Badge, Card, EmptyState, ErrorBanner, EstadoBadge, PageHeader, Spinner, Table } from "../components/ui";
+import PlanCards from "../components/PlanCards";
+import { useToast } from "../components/Toast";
+import { Badge, Button, Card, EmptyState, ErrorBanner, EstadoBadge, Modal, PageHeader, Spinner, Table } from "../components/ui";
 import { formatCLP, formatFecha } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
@@ -130,12 +134,111 @@ function PanelPersonal() {
   );
 }
 
+const diaSiguiente = (iso) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Qué le va a pasar al socio si confirma, según el estado de su membresía. */
+function explicacion(actual, proxima) {
+  const vigente = actual && actual.estado !== "VENCIDA";
+  if (vigente && !actual.esta_pagada) return "Tu plan pendiente de pago se reemplaza por el que elijas.";
+  if (proxima && !proxima.esta_pagada) return "Se reemplaza el plan que tenías programado.";
+  if (vigente)
+    return `El plan nuevo empieza el ${formatFecha(diaSiguiente(actual.fecha_fin))}, cuando termine el actual: no pierdes los días que ya pagaste.`;
+  return "El plan nuevo empieza hoy.";
+}
+
+const MENSAJES = {
+  reemplazada: "Listo: cambiaste tu plan.",
+  programada: "Listo: tu plan nuevo quedó programado.",
+  nueva: "Listo: tu plan nuevo empieza hoy.",
+};
+
+function CambiarPlan({ actual, proxima, onClose }) {
+  const toast = useToast();
+  const { recargarPerfil } = useAuth();
+  const planes = useApi("/planes/", { page_size: 50 });
+  const [plan, setPlan] = useState(null);
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const pendiente = proxima && !proxima.esta_pagada ? proxima : actual && !actual.esta_pagada ? actual : null;
+
+  const confirmar = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const r = await api.post("/membresias/cambiar-plan/", { plan });
+      await recargarPerfil();
+      toast.success(`${MENSAJES[r.accion]} Paga en recepción para activar tu acceso.`);
+      onClose();
+    } catch (err) {
+      setError(err.errors?.plan || err.friendly);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal
+      open
+      size="lg"
+      title="Cambiar de plan"
+      description={explicacion(actual, proxima)}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button icon={ArrowRightLeft} loading={saving} disabled={!plan} onClick={confirmar}>
+            Cambiar a este plan
+          </Button>
+        </>
+      }
+    >
+      {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{[].concat(error)[0]}</div>}
+      {planes.loading && !planes.data ? (
+        <Spinner label="Cargando planes…" />
+      ) : (
+        <PlanCards
+          planes={planes.data?.results || []}
+          valor={plan}
+          onChange={setPlan}
+          actual={(pendiente || actual)?.plan}
+          columnas="sm:grid-cols-2"
+        />
+      )}
+      <p className="mt-4 text-xs text-gris-500">El plan nuevo queda con pago pendiente; tu QR lo habilita recepción cuando pagas.</p>
+    </Modal>
+  );
+}
+
 function PanelSocio() {
   const { user } = useAuth();
   const m = user.membresia;
+  const proxima = user.membresia_proxima;
+  const [cambiando, setCambiando] = useState(false);
+  const congelada = m?.estado === "CONGELADA";
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <Card title="Mi membresía" className="lg:col-span-2">
+      <Card
+        title="Mi membresía"
+        className="lg:col-span-2"
+        action={
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={ArrowRightLeft}
+            disabled={congelada}
+            title={congelada ? "Con la membresía congelada, el cambio se hace en recepción." : undefined}
+            onClick={() => setCambiando(true)}
+          >
+            Cambiar de plan
+          </Button>
+        }
+      >
         {m ? (
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
@@ -164,6 +267,14 @@ function PanelSocio() {
                 <dd className="font-medium">{formatCLP(m.total_pagado)}</dd>
               </div>
             </dl>
+            {proxima && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gris-200 bg-gris-50 px-4 py-3 text-sm sm:col-span-2">
+                <span className="text-gris-500">Próximo plan:</span>
+                <span className="font-medium text-gris-900">{proxima.plan_nombre}</span>
+                <span className="text-gris-500">desde el {formatFecha(proxima.fecha_inicio)}</span>
+                <Badge tone={proxima.esta_pagada ? "green" : "amber"}>{proxima.esta_pagada ? "Pagado" : "Pago pendiente"}</Badge>
+              </div>
+            )}
             {!m.esta_pagada && (
               <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 sm:col-span-2">
                 Paga tu plan en recepción para activar tu acceso con QR. Mientras tanto ya puedes revisar las clases y tu
@@ -172,7 +283,11 @@ function PanelSocio() {
             )}
           </div>
         ) : (
-          <EmptyState icon={AlertTriangle} title="No tienes una membresía vigente" description="Acércate a recepción para contratar un plan." />
+          <EmptyState
+            icon={AlertTriangle}
+            title="No tienes una membresía vigente"
+            description="Elige un plan con «Cambiar de plan» y paga en recepción para activar tu acceso."
+          />
         )}
       </Card>
       <Card title="Accesos rápidos">
@@ -188,6 +303,7 @@ function PanelSocio() {
           </LinkAnimado>
         </div>
       </Card>
+      {cambiando && <CambiarPlan actual={m} proxima={proxima} onClose={() => setCambiando(false)} />}
     </div>
   );
 }

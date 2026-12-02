@@ -24,6 +24,7 @@ from ..permissions import EsAdministrador, EsPersonal, LecturaAutenticadaEscritu
 from . import filters
 from .serializers import (
     AparienciaSerializer,
+    CambiarPlanSerializer,
     ClaseSerializer,
     DesvincularSerializer,
     MembresiaSerializer,
@@ -33,6 +34,7 @@ from .serializers import (
     ReservarSerializer,
     ReservaSerializer,
     ResultadoAccesoSerializer,
+    ResultadoCambioPlanSerializer,
     ResultadoDesvinculacionSerializer,
     SesionSerializer,
     SocioSerializer,
@@ -138,7 +140,7 @@ class MembresiaViewSet(viewsets.ModelViewSet):
     ordering_fields = ["fecha_inicio", "fecha_fin", "estado"]
 
     def get_permissions(self):
-        if self.action in ("list", "retrieve"):
+        if self.action in ("list", "retrieve", "cambiar_plan"):
             return [IsAuthenticated()]
         return [EsPersonal()]
 
@@ -161,6 +163,28 @@ class MembresiaViewSet(viewsets.ModelViewSet):
     def list(self, request, *args, **kwargs):
         Membresia.actualizar_vencidas()
         return super().list(request, *args, **kwargs)
+
+    @extend_schema(
+        tags=["membresias"],
+        summary="Cambiar de plan (el propio socio)",
+        description=(
+            "Reemplaza el plan si la membresía aún no está pagada; si está pagada, programa el plan nuevo para el día "
+            "siguiente a que termine; si no tiene membresía vigente, empieza hoy. Queda con pago pendiente."
+        ),
+        request=CambiarPlanSerializer,
+        responses=ResultadoCambioPlanSerializer,
+    )
+    @action(detail=False, methods=["post"], url_path="cambiar-plan")
+    def cambiar_plan(self, request):
+        socio = getattr(request.user, "socio", None)
+        if socio is None:
+            raise PermissionDenied("Sólo un socio puede cambiar su propio plan.")
+        serializer = CambiarPlanSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        membresia, accion = services.cambiar_plan(socio, serializer.validated_data["plan"])
+        datos = {"accion": accion, "membresia": self.get_queryset().get(pk=membresia.pk)}
+        codigo = status.HTTP_200_OK if accion == "reemplazada" else status.HTTP_201_CREATED
+        return Response(ResultadoCambioPlanSerializer(datos).data, status=codigo)
 
     @extend_schema(tags=["membresias"], summary="Congelar membresía", request=None, responses=MembresiaSerializer)
     @action(detail=True, methods=["post"])

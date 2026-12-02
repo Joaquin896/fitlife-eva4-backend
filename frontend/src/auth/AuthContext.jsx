@@ -58,10 +58,11 @@ export function AuthProvider({ children }) {
       login,
       registrar,
       logout,
+      recargarPerfil: cargarPerfil,
       esPersonal: user?.rol === "personal",
       esSocio: user?.rol === "socio",
     }),
-    [user, loading, login, registrar, logout],
+    [user, loading, login, registrar, logout, cargarPerfil],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
